@@ -18,14 +18,13 @@ import modelUrl from '../assets/models/ingredients.glb?url';
 
 // Ingrédients de chaque produit (clés de PRODUCTS) : modèle et nombre,
 // d'après leurs listes d'ingrédients (coffretProducts.js). Les sels nature
-// n'en ont pas ; Créoles non plus : ses ingrédients sortent du tube ouvert
-// (CoffretOpening.js).
+// n'en ont pas ; Créoles non plus (ses ingrédients sortent du tube ouvert :
+// CoffretOpening.js), ni Tex-Mex (décor 3D : CoffretSet.js).
 const INGREDIENTS = {
   legumes: { ail: 20, basilic: 16, celeri: 12, oignon: 20, poireau: 12, thym: 16 },
   herbes: { basilic: 24, laurier: 24, romarin: 24, thym: 24 },
   piment: { piment: 112 },
   vanille: { vanille: 48 },
-  texmex: { ail: 20, oignon: 24, piment: 28, poivron: 24 },
   indiennes: { coriandre: 24, curcuma: 24, oignon: 24, romarin: 24 },
 };
 // couchés le long de X (sinon debout, ronds) ; plats : feuilles et brins,

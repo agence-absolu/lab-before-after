@@ -120,6 +120,18 @@ passe par Open-Meteo au lieu de `/ajax/html/guerandais_temperature`.
   realiste » : planche scans / low-poly), export vers
   `blender/ingredients-realistes-raw.glb` puis `optimize`
   (`--texture-size 1024`) ;
+- `src/scripts/CoffretSet.js` : **essai sur la fiche Tex-Mex** (ni
+  ingrédients ni ouverture, `SET_PRODUCT` dans `CoffretReveal.js`), d'après
+  le slide « Tous les sels de mer sont iodés » (Figma, Slides LE GUERANDAIS
+  2027, nœud 623:927). Décor 3D construit dans le repère de la caméra autour
+  du produit en grand, en hauteurs de produit : mur et sol rouges en crépi
+  (bump), faisceau = spot projeté à travers une bande diagonale (`map`,
+  ombre portée du tube), rebond rouge ; soleil et environnement de la scène
+  atténués pendant qu'il est visible (`DIM`), sinon ils noient le faisceau.
+  Fondu avec l'avancement de la fiche du produit. Tube basculé à la main :
+  soulevé pour garder son point bas au sol. Un fond photo reconstruit à
+  partir du slide (texte, piment, tube, plateau effacés) a été essayé et
+  abandonné : trop de matière à inventer, rendu barbouillé ;
 - **Modèle Blender** (hors dépôt) : `GUERANDAIS/work/40-ans-coffret/blender/
   coffret-40-ans.blend`, textures dans `blender/textures/` (étiquettes des pots
   dans `textures/labels/`). Nœuds : `Coffret`,

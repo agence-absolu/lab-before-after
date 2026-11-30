@@ -3,6 +3,7 @@ import { CustomEase } from 'gsap/CustomEase';
 import modelUrl from '../assets/models/coffret-40-ans.glb?url';
 import CoffretIngredients from './CoffretIngredients.js';
 import CoffretOpening from './CoffretOpening.js';
+import CoffretSet from './CoffretSet.js';
 import { DETAILS, SITE } from './coffretProducts.js';
 
 /**
@@ -118,6 +119,9 @@ const TILT = { max: 0.55, perPixel: 0.008, settle: 1.2 };
 // Ingrédients de la fiche (CoffretIngredients.js) : ils apparaissent à cette
 // part de la transition, le produit presque arrivé en grand.
 const INGREDIENTS_AT = 0.75;
+// Fiche avec décor 3D autour du produit (essai : Tex-Mex, CoffretSet.js),
+// sans ingrédients ni ouverture ; le produit reste au centre comme ailleurs.
+const SET_PRODUCT = 'texmex';
 const DETAIL = { depth: 0.8, duration: 0.9, height: 0.62, heightCompact: 0.6, recede: 0.25, spin: 0.35, width: 0.45 };
 
 const SCROLL_KEYS = [' ', 'ArrowDown', 'ArrowUp', 'End', 'Home', 'PageDown', 'PageUp'];
@@ -320,6 +324,9 @@ export default class CoffretReveal {
     // Créoles : essai d'ouverture du tube au clic, dans sa fiche
     const creoles = this.products.find((prod) => prod.key === 'creoles');
     this.opening = new CoffretOpening({ THREE, ingredients: this.ingredients, loader, prod: creoles, reduce: this.reduce, scene });
+    // Tex-Mex : décor 3D de la fiche
+    this.setProduct = this.products.find((prod) => prod.key === SET_PRODUCT);
+    this.set = new CoffretSet({ THREE, scene, sun });
     this.tmp = {
       detailPos: new THREE.Vector3(),
       spin: new THREE.Quaternion(),
@@ -725,6 +732,13 @@ export default class CoffretReveal {
       // bascule autour de l'axe horizontal de l'écran : le haut vient vers
       // la caméra (dessus visible) quand l'angle est positif
       if (prod.tilt) node.quaternion.premultiply(tmp.tilt.setFromAxisAngle(this.right, prod.tilt));
+      // décor Tex-Mex : basculé, le tube garde son point le plus bas au sol
+      // (sinon il pivote autour de son centre et son bord s'enfonce)
+      if (prod.tilt && prod === this.setProduct && prod.detail > 0) {
+        const a = Math.abs(prod.tilt);
+        const lift = prod.half * (Math.cos(a) - 1) + prod.halfWidth * Math.sin(a);
+        node.position.addScaledVector(this.up, lift * size * prod.detail);
+      }
 
       // nom sous le produit, en pixels dans la scène
       const fade = clamp((p - 0.86) / 0.08) * (1 - gone);
@@ -741,6 +755,17 @@ export default class CoffretReveal {
         prod.label.style.transform = `translate(${((tmp.v.x + 1) / 2) * this.stage.clientWidth}px, ${((1 - tmp.v.y) / 2) * this.stage.clientHeight}px) translateX(-50%)`;
       }
     });
+
+    // décor 3D de la fiche Tex-Mex, autour du produit en grand
+    const sp = this.setProduct;
+    if (sp && this.set) {
+      this.set.update({
+        H: Math.min(this.detailHalf ?? 0, ((this.detailHalfWidth ?? 0) * sp.half) / sp.halfWidth),
+        camera,
+        center: tmp.detailPos,
+        visibility: sp.detail,
+      });
+    }
 
     // tube de Créoles ouvert (CoffretOpening.js)
     this.opening?.update(dt);
