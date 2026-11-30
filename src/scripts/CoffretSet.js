@@ -18,7 +18,10 @@ const LAYOUT = { size: 60, wall: 2.6 };
 // Faisceau : spot projeté à travers une bande diagonale (« cookie ») ; place
 // de la source et de sa cible, ouverture, intensités.
 const BEAM = { angle: 0.95, intensity: 14, penumbra: 0.15, source: [-2.4, 5.5, 2.5], target: [0.6, 0.6, -2.6] };
-const AMBIENT = { bounce: 1.6, fill: 0.25 };
+const AMBIENT = { bounce: 0.7, fill: 0.25 };
+// Le produit sous le faisceau : couleur ramenée à cette part (sinon
+// l'étiquette, claire, sature et rosit sous la lumière chaude).
+const PRODUCT_TONE = 0.72;
 // Lumière générale de la scène (soleil, environnement) atténuée d'autant
 // quand le décor est là : sinon elle éclaire le mur uniformément et noie
 // le faisceau.
@@ -72,11 +75,12 @@ export default class CoffretSet {
   }
 
   /* À chaque image. visibility : 0 à 1 ; camera ; center : centre du produit
-     en grand (monde) ; H : sa demi-hauteur (monde). */
-  update({ H, camera, center, visibility }) {
+     en grand (monde) ; H : sa demi-hauteur (monde) ; product : son nœud. */
+  update({ H, camera, center, product, visibility }) {
     const { group } = this;
     this.scene.environmentIntensity = this.base.environment * (1 - DIM.environment * visibility);
     this.sun.intensity = this.base.sun * (1 - DIM.sun * visibility);
+    this.tone(product, visibility);
     group.visible = visibility > 0.001;
     if (!group.visible) return;
     group.position.copy(center);
@@ -104,6 +108,18 @@ export default class CoffretSet {
     this.bounce.position.set(0.6 * H, -0.9 * H, 2.2 * H);
     this.bounce.intensity = AMBIENT.bounce * visibility;
     this.fill.intensity = AMBIENT.fill * visibility;
+  }
+
+  /* Produit assombri sous le faisceau (couleurs d'origine gardées). */
+  tone(node, visibility) {
+    if (!node || visibility === this.lastTone) return;
+    this.lastTone = visibility;
+    const k = 1 - (1 - PRODUCT_TONE) * visibility;
+    node.traverse((o) => {
+      if (!o.isMesh) return;
+      o.userData.baseColor ??= o.material.color.clone();
+      o.material.color.copy(o.userData.baseColor).multiplyScalar(k);
+    });
   }
 }
 

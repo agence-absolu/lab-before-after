@@ -763,6 +763,7 @@ export default class CoffretReveal {
         H: Math.min(this.detailHalf ?? 0, ((this.detailHalfWidth ?? 0) * sp.half) / sp.halfWidth),
         camera,
         center: tmp.detailPos,
+        product: sp.node,
         visibility: sp.detail,
       });
     }
