@@ -773,6 +773,14 @@ export default class CoffretReveal {
       })),
     });
 
+    // ingrédients assombris sous le faisceau comme leur produit (matériaux
+    // partagés par toutes les copies d'un modèle)
+    const models = this.ingredients?.models;
+    if (models && this.set) {
+      const detail = this.ingredients.prod?.detail ?? 0;
+      Object.values(models).forEach(({ node }) => this.set.tone(node, detail));
+    }
+
     // tube de Créoles ouvert (CoffretOpening.js)
     this.opening?.update(dt);
 

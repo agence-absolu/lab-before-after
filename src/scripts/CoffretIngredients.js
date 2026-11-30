@@ -64,6 +64,11 @@ const FRONT = 6;
 const ROWS = Array.from({ length: FRONT + 3 }, (_, k) => k - 2);
 // sol du dernier rang : à cette part de la hauteur de la scène du bas
 const BOTTOM = 0.03;
+// Grossissement par la perspective plafonné (devant, sinon les piments du
+// premier plan font la moitié du tube) ; et poids de chaque rang au tirage
+// (moins d'ingrédients tout en bas).
+const GROW = 1.1;
+const WEIGHTS = { '-2': 1, '-1': 1, 0: 1, 1: 1.2, 2: 1.2, 3: 1, 4: 0.8, 5: 0.6, 6: 0.45 };
 // catégories de collision (matter-js) : un bit par rang, items et sols
 const CAT = {
   floor: (row) => 1 << (4 + FRONT + row),
@@ -150,7 +155,11 @@ export default class CoffretIngredients {
         const flat = FLAT.has(key);
         const mesh = this.models[key].node.clone();
         mesh.traverse((o) => {
-          if (o.isMesh) o.castShadow = o.receiveShadow = false;
+          if (o.isMesh) {
+            // ombre portée sur le sol du décor (faisceau), pas reçue
+            o.castShadow = true;
+            o.receiveShadow = false;
+          }
         });
         const group = new THREE.Group().add(mesh);
         group.visible = false;
@@ -204,7 +213,8 @@ export default class CoffretIngredients {
   rowOf(item, dx, hw, px) {
     const touching = Math.abs(dx) < hw + item.size.x * px * 0.4;
     const rows = touching ? ROWS.filter((row) => row) : ROWS;
-    return rows[Math.floor(item.r * rows.length)];
+    let pick = item.r * rows.reduce((sum, row) => sum + WEIGHTS[row], 0);
+    return rows.find((row) => (pick -= WEIGHTS[row]) < 0) ?? rows.at(-1);
   }
 
   /* Effacement rapide (fiche fermée, ou voisin affiché). */
@@ -297,7 +307,11 @@ export default class CoffretIngredients {
     const rows = {};
     ROWS.forEach((row) => {
       const depth = row <= 1 ? row * step : step + ((deepest - step) * (row - 1)) / (FRONT - 1);
-      rows[row] = { depth, px: (px * dist) / (dist - depth), y: screenY(depth) };
+      // taille propre réduite devant : à l'écran, au plus GROW fois celle
+      // du rang du produit
+      const grow = dist / (dist - depth);
+      const shrink = Math.min(1, GROW / grow);
+      rows[row] = { depth, px: px * grow * shrink, shrink, y: screenY(depth) };
     });
     return rows;
   }
@@ -456,7 +470,7 @@ export default class CoffretIngredients {
     const camQ = camera.quaternion;
     items.forEach((item) => {
       const { body, group } = item;
-      const s = Math.max(item.a, 0) * scale;
+      const s = Math.max(item.a, 0) * scale * (this.rows[item.depth]?.shrink ?? 1);
       group.visible = s > 0.001;
       if (!group.visible) return;
       // px → point du plan face à la caméra, décalé en profondeur

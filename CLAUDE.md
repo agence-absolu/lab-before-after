@@ -78,7 +78,8 @@ passe par Open-Meteo au lieu de `/ajax/html/guerandais_temperature`.
   sur mobile) : ils roulent et sautent sur le sol du décor, en rangs à des
   profondeurs réelles (deux derrière, un à côté, `FRONT` devant jusqu'en
   bas de la section) : sol physique de chaque rang à la projection du sol
-  3D, taille selon la profondeur ; les rangs ne se heurtent pas entre eux
+  3D, taille selon la profondeur (grossissement plafonné, `GROW` ; rangs du
+  bas moins peuplés, `WEIGHTS`) ; ombres portées sur le sol du décor ; les rangs ne se heurtent pas entre eux
   (`ROWS`, `CAT`, `layoutRows`) ; seul le rang du milieu bute contre le
   produit. Murs de part et d'autre de la zone libre.
   Tailles réelles entre ingrédients (fixées dans Blender), réduites d'un

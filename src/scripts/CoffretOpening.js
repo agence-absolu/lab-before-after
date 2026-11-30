@@ -205,6 +205,10 @@ export default class CoffretOpening {
       side: new THREE.Mesh(side, labelMat),
     };
     Object.values(this.parts).forEach((m) => rig.add(m));
+    // ombre portée sur le sol du décor (CoffretSet), comme le tube fermé
+    rig.traverse((o) => {
+      if (o.isMesh) o.castShadow = true;
+    });
     prod.node.add(rig);
     this.rig = rig;
 
