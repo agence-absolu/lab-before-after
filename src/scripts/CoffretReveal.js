@@ -1,4 +1,5 @@
 import { gsap } from 'gsap';
+import { CustomEase } from 'gsap/CustomEase';
 import modelUrl from '../assets/models/coffret-40-ans.glb?url';
 import { DETAILS, SITE } from './coffretProducts.js';
 
@@ -68,11 +69,39 @@ const VIEW = { elevation: 55, yaw: 8 };
 // couvercle 3 cm ; écart entre les deux une fois ouvert.
 const BOX = { depth: 0.47, gap: 0.06, height: 0.09, lid: 0.03, width: 0.454 };
 
-// Rangement final : chaque produit part en décalé et voyage `length`. Le
-// survol s'active dès que le dernier est arrivé à l'œil : avec l'easing, il
-// a fait 98 % du trajet aux 83 % de sa durée.
-const TRAVEL = { length: 0.25, start: 0.55, step: 0.012 };
-const ARRIVED = TRAVEL.start + (PRODUCTS.length - 1) * TRAVEL.step + 0.83 * TRAVEL.length;
+// Sortie des produits, en part de p (0,1 de p ≈ 0,46 s) : chacun part en
+// décalé (`step`, ≈ 0,1 s, pour qu'on lise la cascade) et enchaîne trois
+// gestes qui se chevauchent, pour ne jamais marquer d'arrêt : il sort de
+// sa case (lift), se redresse (rise, qui commence quand il est assez haut
+// pour ne pas toucher les parois) et rejoint la grille (travel, lancé avant
+// la fin du redressement). Le tour sur lui-même (turn) court du
+// redressement à l'arrivée, ≈ 1,5 s : un tour entier, pas un demi, sans
+// quoi il finirait de dos. Chaque geste : début et longueur, relatifs au
+// départ du produit.
+const OUT = {
+  lift: [0, 0.1],
+  rise: [0.06, 0.2],
+  start: 0.33,
+  step: 0.022,
+  travel: [0.12, 0.28],
+  turn: [0.06, 0.34],
+};
+
+// Easings : sinus pour la sortie et le redressement (vitesse max 1,6 × la
+// moyenne, contre 3 × pour le cubique), arrivée dans la grille qui démarre
+// en douceur et freine longuement.
+gsap.registerPlugin(CustomEase);
+const soft = (t) => (1 - Math.cos(Math.PI * t)) / 2;
+const settle = CustomEase.create('coffretSettle', 'M0,0 C0.4,0 0.2,1 1,1');
+
+// Le survol s'active dès que le dernier produit est arrivé à l'œil (98 % du
+// trajet).
+const outStart = (i) => OUT.start + i * OUT.step;
+const ARRIVED = (() => {
+  let t = 0;
+  while (settle(t) < 0.98) t += 0.005;
+  return outStart(PRODUCTS.length - 1) + OUT.travel[0] + t * OUT.travel[1];
+})();
 // Mise en avant au survol, vers la caméra (m). Pas de lévitation : les
 // produits restent immobiles dans la grille (essayée, retirée).
 const FOCUS = 0.1;
@@ -90,7 +119,7 @@ const SCROLL_KEYS = [' ', 'ArrowDown', 'ArrowUp', 'End', 'Home', 'PageDown', 'Pa
 
 const clamp = (v) => Math.min(1, Math.max(0, v));
 const ease = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
-const phase = (p, start, length) => ease(clamp((p - start) / length));
+const phase = (p, start, length, fn = ease) => fn(clamp((p - start) / length));
 
 export default class CoffretReveal {
   constructor(container) {
@@ -624,10 +653,11 @@ export default class CoffretReveal {
       const { i, node } = prod;
       // d'abord tout droit hors de sa case, puis il se redresse : tourner
       // dans la case ferait passer ses extrémités à travers les parois
-      const start = 0.35 + i * 0.015;
-      const lift = phase(p, start, 0.1);
-      const rise = phase(p, start + 0.07, 0.13);
-      const travel = phase(p, TRAVEL.start + i * TRAVEL.step, TRAVEL.length);
+      const start = outStart(i);
+      const lift = phase(p, start + OUT.lift[0], OUT.lift[1], soft);
+      const rise = phase(p, start + OUT.rise[0], OUT.rise[1], soft);
+      const travel = phase(p, start + OUT.travel[0], OUT.travel[1], settle);
+      const turn = phase(p, start + OUT.turn[0], OUT.turn[1], soft);
 
       // de la case (qui suit le coffret) à la grille face à l'écran
       tmp.v.copy(prod.home);
@@ -655,13 +685,13 @@ export default class CoffretReveal {
       node.scale.copy(prod.baseScale).multiplyScalar(size * (1 - hide));
       node.visible = hide < 0.999;
 
-      // couché → debout face à la caméra, avec un tour en sortant, puis les
+      // couché → debout face à la caméra, avec un tour lent en sortant, puis les
       // rotations au survol et à la main
       // (redressement vers une orientation fixe, puis tour autour de l'axe
       // propre du produit : interpoler vers une cible qui tourne fait
       // basculer l'interpolation au demi-tour, d'où une saute)
       node.quaternion.slerpQuaternions(prod.homeQ, camQ, rise);
-      tmp.spin.setFromAxisAngle(tmp.y, Math.PI * 2 * rise + prod.spin + prod.grab + prod.turn);
+      tmp.spin.setFromAxisAngle(tmp.y, Math.PI * 2 * turn + prod.spin + prod.grab + prod.turn);
       node.quaternion.multiply(tmp.spin);
       // bascule autour de l'axe horizontal de l'écran : le haut vient vers
       // la caméra (dessus visible) quand l'angle est positif
