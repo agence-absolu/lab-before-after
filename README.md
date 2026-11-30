@@ -100,3 +100,15 @@ retirées, mise à l'échelle) :
 
 Feuilles (basilic, laurier, coriandre), brins (thym, romarin) et gousse de
 vanille : modélisés pour cette démo.
+
+Ingrédients réalistes de l'ouverture du tube Créoles
+(`src/assets/models/ingredients-realistes.glb`), scans photogrammétriques
+allégés pour le web :
+
+| Modèle | Auteur | Licence |
+| --- | --- | --- |
+| [4K Tomato Photogrammetry 3D Model - Low poly](https://sketchfab.com/models/e569c4763db04a32b2bc23361b82b3f0) (tomate) | tayfunozen | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| [Garlic 03 — Photogrammetry 3D Scan](https://sketchfab.com/models/01b5b09c3c894a3887b6264c96d8e0ae) (ail) | scanwow | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| [Red Chilli - 3d Scan](https://sketchfab.com/models/92b1bb0824ab4a238c5ec899729067b8) (piment) | muhammadazim | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| [Food Ginger 01](https://polyhaven.com/a/food_ginger_01) (gingembre), [Food Lime 01](https://polyhaven.com/a/food_lime_01) (combava) | Oliver Harries ([Poly Haven](https://polyhaven.com)) | CC0 |
+| [Yellow Onion](https://polyhaven.com/a/yellow_onion) (oignon) | Kuutti Siitonen ([Poly Haven](https://polyhaven.com)) | CC0 |

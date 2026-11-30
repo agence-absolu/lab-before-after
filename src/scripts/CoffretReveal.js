@@ -2,6 +2,7 @@ import { gsap } from 'gsap';
 import { CustomEase } from 'gsap/CustomEase';
 import modelUrl from '../assets/models/coffret-40-ans.glb?url';
 import CoffretIngredients from './CoffretIngredients.js';
+import CoffretOpening from './CoffretOpening.js';
 import { DETAILS, SITE } from './coffretProducts.js';
 
 /**
@@ -316,6 +317,9 @@ export default class CoffretReveal {
     // (à l'échelle du produit le plus haut, quel que soit celui affiché)
     const ref = this.products.reduce((a, b) => (b.half > a.half ? b : a));
     this.ingredients = new CoffretIngredients({ THREE, camera: this.camera, loader, reduce: this.reduce, ref, scene });
+    // Créoles : essai d'ouverture du tube au clic, dans sa fiche
+    const creoles = this.products.find((prod) => prod.key === 'creoles');
+    this.opening = new CoffretOpening({ THREE, ingredients: this.ingredients, loader, prod: creoles, reduce: this.reduce, scene });
     this.tmp = {
       detailPos: new THREE.Vector3(),
       spin: new THREE.Quaternion(),
@@ -439,6 +443,7 @@ export default class CoffretReveal {
     const n = this.products.length;
     const next = this.products[(this.current.i + step + n) % n];
     gsap.to(this.current, this.detailTween({ detail: 0 }));
+    this.opening?.close(3);
     this.settle(this.current);
     gsap.to(next, this.detailTween({ detail: 1 }));
     this.current = next;
@@ -458,6 +463,7 @@ export default class CoffretReveal {
     this.ingredientsCall?.kill();
     this.ingredients?.hide();
     gsap.to(prod, this.detailTween({ detail: 0 }));
+    this.opening?.close(3);
     this.settle(prod);
     gsap.to(this.state, this.detailTween({ detail: 0 }));
     this.panel.classList.remove('is-open');
@@ -701,7 +707,8 @@ export default class CoffretReveal {
         node.position.lerp(tmp.detailPos, prod.detail);
         const fit = Math.min(this.detailHalf / prod.half, this.detailHalfWidth / prod.halfWidth);
         size += (fit - gridScale) * prod.detail;
-        prod.turn += dt * DETAIL.spin * prod.detail;
+        // (sauf tube ouvert : il garde sa couture face à l'écran)
+        if (!prod.hold) prod.turn += dt * DETAIL.spin * prod.detail;
       }
       node.position.addScaledVector(tmp.toCam, -DETAIL.recede * hide);
       node.scale.copy(prod.baseScale).multiplyScalar(size * (1 - hide));
@@ -734,6 +741,9 @@ export default class CoffretReveal {
         prod.label.style.transform = `translate(${((tmp.v.x + 1) / 2) * this.stage.clientWidth}px, ${((1 - tmp.v.y) / 2) * this.stage.clientHeight}px) translateX(-50%)`;
       }
     });
+
+    // tube de Créoles ouvert (CoffretOpening.js)
+    this.opening?.update(dt);
 
     // ingrédients au pied du produit en grand (zone libre, sol au bas de la scène)
     this.ingredients?.update(
@@ -907,6 +917,11 @@ export default class CoffretReveal {
       if (e.type === 'pointerup' && !dragged) {
         if (!this.current) {
           this.openDetail(prod);
+          dragged = true;
+        }
+        // fiche de Créoles : un clic sur le tube l'ouvre ou le referme
+        else if (prod === this.opening?.prod && nearProduct(e)) {
+          this.opening.toggle();
           dragged = true;
         }
         return;

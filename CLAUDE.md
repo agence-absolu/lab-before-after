@@ -96,6 +96,30 @@ passe par Open-Meteo au lieu de `/ajax/html/guerandais_temperature`.
   `blender/ingredients-raw.glb`, puis la même commande `optimize` que le
   coffret (`--texture-size 512`). Le script Kenney seul
   (`40-ans-coffret/ingredients/build-ingredients.mjs`) est dépassé ;
+- `src/scripts/CoffretOpening.js` : **essai sur la fiche Créoles** (pas
+  d'ingrédients au pied du tube), d'après la première section de
+  dairyfoodbg.com/products. Clic franc sur le tube : il fait un tour sur
+  lui-même en s'ouvrant à la couture de l'étiquette (flancs déroulés en arc,
+  `OPEN.k`, intérieur kraft brun pour que le sel ressorte), penché de trois
+  quarts ; le bouchon passe en retrait derrière, renversé, le fond s'en va.
+  Pendant que la face ouverte est de dos, 12 ingrédients sortent du centre
+  et se posent sur une spirale fixe (`SPIRAL`), dans une nuée de 8 000
+  cristaux de sel (InstancedMesh, 4 formes ; `SALT`, plus dense entre les
+  ingrédients) : on découvre la spirale formée. Ordre de dessin boîte, sel
+  (sans écriture de profondeur), ingrédients : le sel ne passe jamais devant
+  eux. Ingrédients tenus à leur demi-longueur de la paroi (inclinaison
+  comprise). Second clic : un tour, les ingrédients rentrent de dos, la
+  boîte se referme ; en quittant la fiche, fermeture directe accélérée.
+  Le tube est rejoué par un gréement enfant du nœud du produit, flancs
+  déformés à chaque image (déroulé à longueur d'arc conservée). Ingrédients
+  **réalistes** (`REALISTIC`, sans mélange avec le low-poly) :
+  `src/assets/models/ingredients-realistes.glb`, scans Poly Haven et
+  Sketchfab allégés vers 3 000 faces, textures 1K, crédités dans le README ;
+  gingembre et piment éclaircis à la volée (`TINT`). Source : scène
+  « Ingredients realistes » de `blender/ingredients.blend` (« Comparaison
+  realiste » : planche scans / low-poly), export vers
+  `blender/ingredients-realistes-raw.glb` puis `optimize`
+  (`--texture-size 1024`) ;
 - **Modèle Blender** (hors dépôt) : `GUERANDAIS/work/40-ans-coffret/blender/
   coffret-40-ans.blend`, textures dans `blender/textures/` (étiquettes des pots
   dans `textures/labels/`). Nœuds : `Coffret`,
