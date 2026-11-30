@@ -194,23 +194,18 @@ passe par Open-Meteo au lieu de `/ajax/html/guerandais_temperature`.
 - `src/styles/` : SCSS imbriqué (convention d'équipe), un partiel par bloc ;
   couleurs et graisses reprises de `helpers/_variables.scss` du thème.
 
+### Photos du bandeau
+
+Définitives : `40-ans-coffret/old-1988.jpg` (tirage d'époque, déjà vieilli :
+pas de retouche ici) et `new-2028.jpg`, même point de vue (paludier et
+paludière au las, clocher de Batz). Livrées en 1536 × 1024 : déclinées en
+1536 et 1200 (`src/assets/images/marais-{avant,apres}-{1200,1536}.jpg`,
+`magick … -strip -interlace JPEG -quality 80`), sans agrandissement. Sur
+très grand écran elles sont un peu étirées : demander une version plus
+grande si ça se voit.
+
 ### En attente
 
-- **Photos provisoires** : aucune archive dans le dossier Drive fourni. « 1988 »
-  montre la préparation des marais (`DSC_0220.JPG`), « 2028 » la récolte
-  (`HM8O0269.jpg`). À remplacer par de vraies images d'époque, idéalement du
-  même point de vue (`src/assets/images/marais-{avant,apres}-{1200,2400}.jpg`).
-  En attendant, la photo « 1988 » est **vieillie en sépia** (ImageMagick, sur
-  l'original redimensionné à 2400px ; le 1200 est réduit depuis le 2400) :
-
-  ```bash
-  magick -size WxH radial-gradient:white-black -gamma 0.5 +level 72%,100% vignette.png
-  magick -size WxH xc:gray50 -seed 7 -attenuate 1 +noise Gaussian -colorspace gray -blur 0x0.75 grain.png
-  magick base.png -gamma 1.3 -colorspace gray -colorspace sRGB \
-    +level-colors '#2e1d12','#f4e4c4' -gaussian-blur 0x1.2 \
-    grain.png -compose overlay -composite vignette.png -compose multiply -composite \
-    -strip -interlace JPEG -quality 72 marais-avant-2400.jpg
-  ```
 - **Accroche** « 40 ans, intensément » : proposée, pas validée.
 - **Pas de calque de premier plan** comme aux Arcs (titre qui passe derrière
   le paysage) : il faudrait un PNG détouré.
