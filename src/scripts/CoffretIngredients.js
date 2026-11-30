@@ -18,13 +18,13 @@ import modelUrl from '../assets/models/ingredients.glb?url';
 
 // Ingrédients de chaque produit (clés de PRODUCTS) : modèle et nombre,
 // d'après leurs listes d'ingrédients (coffretProducts.js). Les sels nature
-// n'en ont pas.
+// n'en ont pas ; Créoles non plus : ses ingrédients sortent du tube ouvert
+// (CoffretOpening.js).
 const INGREDIENTS = {
   legumes: { ail: 20, basilic: 16, celeri: 12, oignon: 20, poireau: 12, thym: 16 },
   herbes: { basilic: 24, laurier: 24, romarin: 24, thym: 24 },
   piment: { piment: 112 },
   vanille: { vanille: 48 },
-  creoles: { ail: 12, combava: 24, gingembre: 20, piment: 16, tomate: 24 },
   texmex: { ail: 20, oignon: 24, piment: 28, poivron: 24 },
   indiennes: { coriandre: 24, curcuma: 24, oignon: 24, romarin: 24 },
 };
@@ -38,8 +38,12 @@ const LONG = new Set([...FLAT, 'celeri', 'curcuma', 'gingembre', 'piment', 'poir
 // (voir le script d'assemblage du modèle).
 const SIZE = 0.22;
 // Disposition : sur toute la largeur de la zone libre, en laissant ces
-// marges (px) contre ses bords.
-const MARGIN = { left: 20, right: 44 };
+// marges (px) contre ses bords ; à droite, plus large quand le volet borde
+// la zone (grand écran : son ombre déborde). Le mur de droite recule
+// d'autant (shade).
+const MARGIN = { left: 20, right: 20, shade: 24 };
+// retrait du bord droit de la zone libre : le volet la borde-t-il ?
+const shade = ({ W, free }) => (free < W ? MARGIN.shade : 0);
 // La « table » : cinq rangs, de loin derrière le produit à bien devant lui,
 // chacun avec son sol, décalé du pied du produit (en hauteurs du produit à
 // l'écran) : plus haut derrière, plus bas devant. Un ingrédient retombe sur
@@ -220,10 +224,11 @@ export default class CoffretIngredients {
     engine.gravity.y = 1.4;
     const wall = 400;
     const { H, free } = frame;
+    const right = free - shade(frame);
     Composite.add(engine.world, [
       Bodies.rectangle(-wall / 2, -H / 2, wall, H * 4, { isStatic: true }),
-      // à droite, un peu avant le volet (son ombre déborde)
-      Bodies.rectangle(free - 24 + wall / 2, -H / 2, wall, H * 4, { isStatic: true }),
+      // à droite, un peu avant le volet s'il est là (son ombre déborde)
+      Bodies.rectangle(right + wall / 2, -H / 2, wall, H * 4, { isStatic: true }),
     ]);
     this.floors = Object.keys(ROWS).map((row) => {
       const floor = Bodies.rectangle(free / 2, H + wall / 2, free * 3, wall, {
@@ -373,7 +378,7 @@ export default class CoffretIngredients {
     this.floors.forEach((floor) => Body.setPosition(floor, { x: free / 2, y: floorY(floor.plugin.row) + this.wall / 2 }));
 
     // demi-étendue de part et d'autre du produit, jusqu'aux bords de la zone
-    const span = Math.max(hw * 2, Math.min(base.x - MARGIN.left, free - MARGIN.right - base.x));
+    const span = Math.max(hw * 2, Math.min(base.x - MARGIN.left, free - shade(frame) - MARGIN.right - base.x));
     items.forEach((item) => {
       const dx = item.u * span;
       item.depth ??= this.rowOf(item, dx, hw, px);
