@@ -142,7 +142,11 @@ passe par Open-Meteo au lieu de `/ajax/html/guerandais_temperature`.
   c'est ce qui fixe la taille du coffret (45,4 × 47 cm, `BOX` dans le JS),
   rebord de 6 mm. Référence : visuel HD sur Figma (Slides « LE GUERANDAIS 40
   ANS », nœud 2002:1148), dont viennent aussi les violets (`#3F1856` dessus,
-  `#2C0E3E` cases). Texture du couvercle (`textures/lid-top.png`) : logo
+  `#2C0E3E` cases), et le grain du carton mat (fibres millimétriques et
+  patine, environ 2 niveaux sur 255 mesurés sur le visuel) : retranscrit à
+  la volée dans le JS, pas dans le modèle (`GRAIN` dans `CoffretReveal.js`,
+  texture de bruit triplanaire dans le repère de l'objet, à peu près la
+  moitié du visuel, tout juste perceptible). Texture du couvercle (`textures/lid-top.png`) : logo
   horizontal recomposé depuis le SVG du thème, sans badge
   (`textures/logo-horizontal.svg`), et « Coffret N°1/40 ». La
   boîte de fleur de sel (10,8 cm couchée) dépasse des 9 cm : sa case descend

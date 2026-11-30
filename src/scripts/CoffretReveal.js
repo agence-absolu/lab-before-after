@@ -122,6 +122,12 @@ const INGREDIENTS_AT = 0.75;
 // Fiche avec décor 3D autour du produit (essai : Tex-Mex, CoffretSet.js),
 // sans ingrédients ni ouverture ; le produit reste au centre comme ailleurs.
 const SET_PRODUCT = 'texmex';
+// Grain du carton (coffret et couvercle), d'après le visuel HD : fibres
+// fines et patine plus large, à peine perceptibles. amount : variation de
+// la couleur (±, relative) ; scale : répétitions de la texture par mètre
+// (256 px : environ 1 mm par pixel) ; fine, patina : part de chaque
+// composante dans la texture.
+const GRAIN = { amount: 0.27, fine: 0.55, patina: 0.3, scale: 3.6 };
 const DETAIL = { depth: 0.8, duration: 0.9, height: 0.62, heightCompact: 0.6, recede: 0.25, spin: 0.35, width: 0.45 };
 
 const SCROLL_KEYS = [' ', 'ArrowDown', 'ArrowUp', 'End', 'Home', 'PageDown', 'PageUp'];
@@ -252,6 +258,8 @@ export default class CoffretReveal {
     // étiquettes gardent leur éclairage) : matériau physique presque sans
     // reflet spéculaire, environnement réduit. Three n'applique
     // envMapIntensity que si le matériau a son propre envMap.
+    // grain du carton (voir GRAIN), partagé par coffret et couvercle
+    const grainMap = grainTexture(THREE);
     [this.box, this.lid].forEach((node) =>
       node.traverse((o) => {
         if (!o.isMesh) return;
@@ -270,6 +278,7 @@ export default class CoffretReveal {
           roughness,
           specularIntensity: 0.15,
         });
+        addGrain(o.material, grainMap);
       }),
     );
     this.boxY = this.box.position.y;
@@ -960,4 +969,72 @@ export default class CoffretReveal {
     canvas.addEventListener('pointerup', end);
     canvas.addEventListener('pointercancel', end);
   }
+}
+
+/* Texture de grain : bruit fin (fibres du carton) et une patine plus large,
+   centrés sur le gris moyen, répétable. */
+function grainTexture(THREE) {
+  const n = 256;
+  const fine = new Float32Array(n * n).map(() => Math.random());
+  // patine : bruit grossier (grille 16 × 16) interpolé, répété aux bords
+  const g = 16;
+  const coarse = new Float32Array(g * g).map(() => Math.random());
+  const smooth = (t) => t * t * (3 - 2 * t);
+  const data = new Uint8Array(n * n * 4);
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      const gx = (x / n) * g;
+      const gy = (y / n) * g;
+      const x0 = Math.floor(gx);
+      const y0 = Math.floor(gy);
+      const tx = smooth(gx - x0);
+      const ty = smooth(gy - y0);
+      const at = (i, j) => coarse[((j % g) * g) + (i % g)];
+      const c =
+        at(x0, y0) * (1 - tx) * (1 - ty) + at(x0 + 1, y0) * tx * (1 - ty) + at(x0, y0 + 1) * (1 - tx) * ty + at(x0 + 1, y0 + 1) * tx * ty;
+      const v = 0.5 + (fine[y * n + x] - 0.5) * GRAIN.fine + (c - 0.5) * GRAIN.patina;
+      data.fill(Math.round(Math.min(1, Math.max(0, v)) * 255), (y * n + x) * 4, (y * n + x) * 4 + 3);
+      data[(y * n + x) * 4 + 3] = 255;
+    }
+  }
+  const texture = new THREE.DataTexture(data, n, n);
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.magFilter = THREE.LinearFilter;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.generateMipmaps = true;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+/* Grain appliqué à un matériau : la texture, projetée sur les trois plans
+   (triplanaire) dans le repère de l'objet (le grain suit la boîte quand
+   elle bouge et ne scintille pas), module légèrement la couleur. */
+function addGrain(material, map) {
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.grainMap = { value: map };
+    shader.uniforms.grainAmount = { value: GRAIN.amount };
+    shader.uniforms.grainScale = { value: GRAIN.scale };
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vGrainPos;\nvarying vec3 vGrainNormal;')
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+        vGrainPos = (modelMatrix * vec4(position, 1.0)).xyz - modelMatrix[3].xyz;
+        vGrainNormal = normalize(mat3(modelMatrix) * normal);`,
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        '#include <common>\nuniform sampler2D grainMap;\nuniform float grainAmount;\nuniform float grainScale;\nvarying vec3 vGrainPos;\nvarying vec3 vGrainNormal;',
+      )
+      .replace(
+        '#include <map_fragment>',
+        `#include <map_fragment>
+        vec3 gw = abs(vGrainNormal);
+        gw /= gw.x + gw.y + gw.z;
+        vec3 gp = vGrainPos * grainScale;
+        float grain = texture2D(grainMap, gp.yz).r * gw.x + texture2D(grainMap, gp.xz).r * gw.y + texture2D(grainMap, gp.xy).r * gw.z;
+        diffuseColor.rgb *= 1.0 + (grain - 0.5) * 2.0 * grainAmount;`,
+      );
+  };
 }
