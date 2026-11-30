@@ -2,6 +2,9 @@ import { gsap } from 'gsap';
 // Ingrédients low-poly (un nœud par clé, à l'échelle de la scène), assemblés
 // depuis le Food Kit de Kenney (CC0) : voir CLAUDE.md.
 import modelUrl from '../assets/models/ingredients.glb?url';
+// Piment : celui de landing-texmex (« Chili Pepper » by jeremy, Poly Pizza,
+// CC BY), à la place de celui d'ingredients.glb ; ses matériaux aussi.
+import chiliUrl from '../assets/models/chili.glb?url';
 
 /**
  * Ingrédients de la fiche produit, comme les piments de landing-texmex : ils
@@ -17,16 +20,22 @@ import modelUrl from '../assets/models/ingredients.glb?url';
  */
 
 // Ingrédients de chaque produit (clés de PRODUCTS) : modèle et nombre,
-// d'après leurs listes d'ingrédients (coffretProducts.js). Les sels nature
-// n'en ont pas ; Créoles non plus (ses ingrédients sortent du tube ouvert :
-// CoffretOpening.js), ni Tex-Mex (décor 3D : CoffretSet.js).
+// d'après leurs listes d'ingrédients (coffretProducts.js). Seul le piment
+// d'Espelette en garde : retirés des autres fiches, dont le décor 3D
+// (CoffretSet.js) suffit. Créoles : ses ingrédients sortent du tube ouvert
+// (CoffretOpening.js). Pour en remettre, les modèles sont toujours dans
+// ingredients.glb ; anciens réglages : legumes { ail: 20, basilic: 16,
+// celeri: 12, oignon: 20, poireau: 12, thym: 16 }, herbes { basilic: 24,
+// laurier: 24, romarin: 24, thym: 24 }, vanille { vanille: 48 }, indiennes
+// { coriandre: 24, curcuma: 24, oignon: 24, romarin: 24 }.
 const INGREDIENTS = {
-  legumes: { ail: 20, basilic: 16, celeri: 12, oignon: 20, poireau: 12, thym: 16 },
-  herbes: { basilic: 24, laurier: 24, romarin: 24, thym: 24 },
-  piment: { piment: 112 },
-  vanille: { vanille: 48 },
-  indiennes: { coriandre: 24, curcuma: 24, oignon: 24, romarin: 24 },
+  piment: { piment: 24 },
 };
+// Piment (modèle de landing-texmex) : longueur dans la scène (m, avant
+// SIZE). 0,25 : 0,28 fois la hauteur du tube à l'écran, la moyenne de
+// landing-texmex (piments de 12 à 28 vmin pour une boîte de 68 vh) ; d'où
+// moins de piments (24 au lieu de 112).
+const CHILI = 0.25;
 // couchés le long de X (sinon debout, ronds) ; plats : feuilles et brins,
 // inclinés vers l'écran pour être vus de face, sans rouler sur eux-mêmes
 const FLAT = new Set(['basilic', 'coriandre', 'laurier', 'romarin', 'thym']);
@@ -43,17 +52,22 @@ const SIZE = 0.22;
 const MARGIN = { left: 20, right: 20, shade: 24 };
 // retrait du bord droit de la zone libre : le volet la borde-t-il ?
 const shade = ({ W, free }) => (free < W ? MARGIN.shade : 0);
-// La « table » : cinq rangs, de loin derrière le produit à bien devant lui,
-// chacun avec son sol, décalé du pied du produit (en hauteurs du produit à
-// l'écran) : plus haut derrière, plus bas devant. Un ingrédient retombe sur
-// le sol de son rang ; ceux du rang du milieu butent contre le produit.
+// Le sol : des rangs à des profondeurs réelles, sur le sol du décor
+// (CoffretSet : au pied du produit) : deux derrière le produit (-2, -1),
+// un à côté (0), et devant (1 à FRONT) jusqu'en bas de la section. Chaque
+// rang a son sol physique, là où le sol du décor se projette à l'écran ; un
+// ingrédient retombe sur le sol de son rang, à la taille que lui donne sa
+// profondeur (perspective). Ceux du rang 0 butent contre le produit.
 // Trop nombreux pour ne pas se chevaucher, les ingrédients ne se heurtent
 // pas entre eux (sinon, décrochés, ils s'écarteraient en explosant).
-const ROWS = { '-2': -0.1, '-1': -0.05, 0: 0, 1: 0.065, 2: 0.13 };
-// catégories de collision (matter-js)
+const FRONT = 6;
+const ROWS = Array.from({ length: FRONT + 3 }, (_, k) => k - 2);
+// sol du dernier rang : à cette part de la hauteur de la scène du bas
+const BOTTOM = 0.03;
+// catégories de collision (matter-js) : un bit par rang, items et sols
 const CAT = {
-  floor: { '-2': 0x0080, '-1': 0x0100, 0: 0x0200, 1: 0x0400, 2: 0x0800 },
-  item: { '-2': 0x0004, '-1': 0x0008, 0: 0x0010, 1: 0x0020, 2: 0x0040 },
+  floor: (row) => 1 << (4 + FRONT + row),
+  item: (row) => 1 << (4 + row),
   product: 0x0002,
   wall: 0x0001,
 };
@@ -97,14 +111,17 @@ export default class CoffretIngredients {
     this.plane = new THREE.Plane();
     this.tmp = { ndc: new THREE.Vector2(), q: new THREE.Quaternion(), v: new THREE.Vector3(), w: new THREE.Vector3() };
     this.axes = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) };
-    this.ready = Promise.all([loader.loadAsync(modelUrl), import('matter-js')]).then(([gltf, Matter]) => {
+    this.ready = Promise.all([loader.loadAsync(modelUrl), loader.loadAsync(chiliUrl), import('matter-js')]).then(([gltf, chili, Matter]) => {
       this.Matter = Matter.default ?? Matter;
       // modèles et dimensions (m), dans leur pose de repos
       this.models = {};
+      const sizeOf = (node) => new THREE.Box3().setFromObject(node).getSize(new THREE.Vector3());
       gltf.scene.children.forEach((node) => {
-        const size = new THREE.Box3().setFromObject(node).getSize(new THREE.Vector3());
-        this.models[node.name] = { node, size };
+        this.models[node.name] = { node, size: sizeOf(node) };
       });
+      // piment de landing-texmex, à sa taille relative (couché le long de X)
+      const node = chiliNode(THREE, chili.scene, CHILI);
+      this.models.piment = { node, size: sizeOf(node) };
     });
   }
 
@@ -186,7 +203,7 @@ export default class CoffretIngredients {
      n'importe lequel. */
   rowOf(item, dx, hw, px) {
     const touching = Math.abs(dx) < hw + item.size.x * px * 0.4;
-    const rows = touching ? [-2, -1, 1, 2] : [-2, -1, 0, 1, 2];
+    const rows = touching ? ROWS.filter((row) => row) : ROWS;
     return rows[Math.floor(item.r * rows.length)];
   }
 
@@ -229,9 +246,9 @@ export default class CoffretIngredients {
       // à droite, un peu avant le volet s'il est là (son ombre déborde)
       Bodies.rectangle(right + wall / 2, -H / 2, wall, H * 4, { isStatic: true }),
     ]);
-    this.floors = Object.keys(ROWS).map((row) => {
+    this.floors = ROWS.map((row) => {
       const floor = Bodies.rectangle(free / 2, H + wall / 2, free * 3, wall, {
-        collisionFilter: { category: CAT.floor[row], mask: CAT.item[row] },
+        collisionFilter: { category: CAT.floor(row), mask: CAT.item(row) },
         isStatic: true,
       });
       floor.plugin.row = row;
@@ -247,16 +264,56 @@ export default class CoffretIngredients {
     this.acc = 0;
   }
 
+  /* Rangs, à chaque image : profondeur de chacun (m, le long de back, vers
+     la caméra), hauteur de son sol à l'écran (projection du sol du décor,
+     au pied du produit) et px par mètre d'ingrédient à cette profondeur.
+     Derrière et à côté : un pas (rayon du produit et d'un ingrédient) ;
+     devant, de un pas jusqu'à la profondeur où le sol atteint le bas de la
+     scène. */
+  layoutRows({ H, back, camera, center, fit, items, prod, px, scale }) {
+    const { tmp } = this;
+    const up = (this.upV ??= new this.THREE.Vector3()).set(0, 1, 0).applyQuaternion(camera.quaternion);
+    const foot = prod.half * fit;
+    const extent = Math.max(...items.map((item) => Math.max(item.size.x, item.size.z))) * scale;
+    const step = (prod.halfWidth * fit + extent / 2) * 1.15;
+    const dist = camera.position.distanceTo(center);
+    const screenY = (d) => {
+      tmp.v.copy(center).addScaledVector(back, d).addScaledVector(up, -foot).project(camera);
+      return ((1 - tmp.v.y) / 2) * H;
+    };
+    // profondeur du bas de la scène : dichotomie (le sol descend à l'écran
+    // en se rapprochant de la caméra)
+    const target = H * (1 - BOTTOM);
+    let lo = step;
+    let hi = dist * 0.8;
+    if (screenY(hi) < target) lo = hi;
+    else
+      for (let k = 0; k < 24; k++) {
+        const mid = (lo + hi) / 2;
+        if (screenY(mid) < target) lo = mid;
+        else hi = mid;
+      }
+    const deepest = Math.max(step, lo);
+    const rows = {};
+    ROWS.forEach((row) => {
+      const depth = row <= 1 ? row * step : step + ((deepest - step) * (row - 1)) / (FRONT - 1);
+      rows[row] = { depth, px: (px * dist) / (dist - depth), y: screenY(depth) };
+    });
+    return rows;
+  }
+
   /* Corps figé à sa place (créé mobile puis figé : matter garde ainsi la
      vraie masse, rendue au décrochage). */
   attach(item, rest, px) {
+    // taille à l'écran à la profondeur de son rang
+    px = this.rows[item.depth].px;
     const { Bodies, Body, Composite } = this.Matter;
     const { h, r, w } = this.shape(item, px);
     const row = item.depth;
     const collisionFilter = {
-      category: CAT.item[row],
+      category: CAT.item(row),
       group: 0,
-      mask: CAT.wall | CAT.floor[row] | (row === 0 ? CAT.product : 0),
+      mask: CAT.wall | CAT.floor(row) | (row === 0 ? CAT.product : 0),
     };
     const options = { collisionFilter, friction: 0.6, frictionAir: 0.012, restitution: 0.3 };
     item.body = item.long
@@ -365,15 +422,16 @@ export default class CoffretIngredients {
     if (this.productBody?.plugin.size !== size) {
       if (this.productBody) Composite.remove(this.engine.world, this.productBody);
       this.productBody = Bodies.rectangle(base.x, base.y - hh, 2 * hw, 2 * hh, {
-        collisionFilter: { category: CAT.product, mask: CAT.item[0] },
+        collisionFilter: { category: CAT.product, mask: CAT.item(0) },
         isStatic: true,
         plugin: { size },
       });
       Composite.add(this.engine.world, this.productBody);
     } else Body.setPosition(this.productBody, { x: base.x, y: base.y - hh });
 
-    // sols des rangs, au pied du produit
-    const floorY = (row) => base.y + ROWS[row] * 2 * hh;
+    // rangs : profondeur (m, vers la caméra), sol à l'écran (px), échelle
+    this.rows = this.layoutRows({ H, back, camera, center, fit, items, prod, px, scale });
+    const floorY = (row) => this.rows[row].y;
     this.floors.forEach((floor) => Body.setPosition(floor, { x: free / 2, y: floorY(floor.plugin.row) + this.wall / 2 }));
 
     // demi-étendue de part et d'autre du produit, jusqu'aux bords de la zone
@@ -381,7 +439,7 @@ export default class CoffretIngredients {
     items.forEach((item) => {
       const dx = item.u * span;
       item.depth ??= this.rowOf(item, dx, hw, px);
-      const rest = { x: base.x + dx, y: floorY(item.depth) - this.shape(item, px).rest };
+      const rest = { x: base.x + dx, y: floorY(item.depth) - this.shape(item, this.rows[item.depth].px).rest };
       if (!item.body) this.attach(item, rest, px);
       // figé : suit sa place (le cadrage glisse encore à l'ouverture)
       else if (item.body.isStatic) this.Matter.Body.setPosition(item.body, rest);
@@ -404,9 +462,8 @@ export default class CoffretIngredients {
       // px → point du plan face à la caméra, décalé en profondeur
       tmp.ndc.set((body.position.x / W) * 2 - 1, 1 - (body.position.y / H) * 2);
       this.ray.setFromCamera(tmp.ndc, camera);
-      // devant ou derrière : au-delà du rayon du produit et du sien
-      const depthStep = (prod.halfWidth * fit + (Math.max(item.size.x, item.size.z) * scale) / 2) * 1.15;
-      tmp.w.copy(center).addScaledVector(back, item.depth * depthStep);
+      // plan de son rang, face à la caméra
+      tmp.w.copy(center).addScaledVector(back, this.rows[item.depth].depth);
       this.plane.setFromNormalAndCoplanarPoint(back, tmp.w);
       this.ray.ray.intersectPlane(this.plane, group.position);
       // face caméra, basculé vers l'écran, tourné dans le plan comme le corps,
@@ -421,4 +478,55 @@ export default class CoffretIngredients {
       group.scale.setScalar(s);
     });
   }
+}
+
+/* Piment de landing-texmex (src/js/chilis.js) : modèle ramené à la longueur
+   voulue, couché le long de X (queue à gauche, pointe à droite, ventre de
+   la courbe vers le haut), centré ; corps rouge brillant, queue verte. */
+function chiliNode(THREE, root, length) {
+  root.updateMatrixWorld(true);
+  let body;
+  let stem;
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    const g = o.geometry.clone().applyMatrix4(o.matrixWorld);
+    // le pédoncule est le matériau vert
+    if (o.material.color.g > o.material.color.r) stem = g;
+    else body = g;
+  });
+  const centroid = (g) => {
+    const p = g.attributes.position;
+    const c = new THREE.Vector3();
+    for (let i = 0; i < p.count; i++) c.add(new THREE.Vector3().fromBufferAttribute(p, i));
+    return c.divideScalar(p.count);
+  };
+  const stemC = centroid(stem);
+  // pointe : le sommet du corps le plus éloigné du pédoncule
+  const p = body.attributes.position;
+  const tip = new THREE.Vector3();
+  const v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i);
+    if (v.distanceToSquared(stemC) > tip.distanceToSquared(stemC)) tip.copy(v);
+  }
+  const axis = tip.clone().sub(stemC).normalize();
+  const m = new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(axis, new THREE.Vector3(1, 0, 0)));
+  const belly = centroid(body).sub(stemC).applyMatrix4(m);
+  m.premultiply(new THREE.Matrix4().makeRotationX(-Math.atan2(belly.z, belly.y)));
+  body.applyMatrix4(m);
+  stem.applyMatrix4(m);
+  const box = new THREE.Box3().setFromBufferAttribute(body.attributes.position).union(new THREE.Box3().setFromBufferAttribute(stem.attributes.position));
+  const size = box.getSize(new THREE.Vector3());
+  const center = box.getCenter(new THREE.Vector3());
+  const k = length / size.x;
+  const fit = new THREE.Matrix4().makeScale(k, k, k).multiply(new THREE.Matrix4().makeTranslation(-center.x, -center.y, -center.z));
+  body.applyMatrix4(fit);
+  stem.applyMatrix4(fit);
+  const node = new THREE.Group();
+  node.name = 'piment';
+  node.add(
+    new THREE.Mesh(body, new THREE.MeshStandardMaterial({ color: 0xd9121b, metalness: 0, roughness: 0.32 })),
+    new THREE.Mesh(stem, new THREE.MeshStandardMaterial({ color: 0x3d7a1c, metalness: 0, roughness: 0.6 })),
+  );
+  return node;
 }

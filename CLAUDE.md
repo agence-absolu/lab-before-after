@@ -75,15 +75,22 @@ passe par Open-Meteo au lieu de `/ajax/html/guerandais_temperature`.
   produit en grand, ils apparaissent en cascade (`INGREDIENTS_AT` dans
   `CoffretReveal.js`), un peu éparpillés, devant et derrière lui ; ce sont
   des corps **matter-js** figés que le passage du curseur décroche (un tap
-  sur mobile) : ils roulent et sautent sur la « table » du produit, trois
-  rangs (derrière, à côté, devant) qui ont chacun leur sol au pied du
-  produit et ne se heurtent pas entre eux (`ROWS`, `CAT`) ; seul le rang du
-  milieu bute contre le produit. Murs de part et d'autre de la zone libre.
+  sur mobile) : ils roulent et sautent sur le sol du décor, en rangs à des
+  profondeurs réelles (deux derrière, un à côté, `FRONT` devant jusqu'en
+  bas de la section) : sol physique de chaque rang à la projection du sol
+  3D, taille selon la profondeur ; les rangs ne se heurtent pas entre eux
+  (`ROWS`, `CAT`, `layoutRows`) ; seul le rang du milieu bute contre le
+  produit. Murs de part et d'autre de la zone libre.
   Tailles réelles entre ingrédients (fixées dans Blender), réduites d'un
   facteur `SIZE` par rapport au produit. Physique 2D en pixels de la scène,
   reportée en 3D sur le plan face à la caméra qui passe par le produit. Effacés au passage au
-  voisin et à la fermeture. Répartition par produit : `INGREDIENTS` ; les
-  sels nature n'en ont pas. Plats (feuilles, brins : `FLAT`) inclinés vers
+  voisin et à la fermeture. Répartition par produit : `INGREDIENTS` ; seul le
+  piment d'Espelette en garde (retirés des légumes, herbes, vanille et
+  indiennes : le décor de la fiche suffit). Le piment est celui de landing-texmex
+  (`src/assets/models/chili.glb`, « Chili Pepper » by jeremy, mêmes
+  matériaux), substitué au modèle `piment` d'`ingredients.glb` au
+  chargement (`chiliNode`), à la même taille relative que sur
+  landing-texmex (`CHILI` : 0,28 fois la hauteur du tube), d'où 24 piments. Plats (feuilles, brins : `FLAT`) inclinés vers
   l'écran et sans roulis. Modèles : `src/assets/models/ingredients.glb`, un
   nœud par clé à l'origine, à l'échelle de la scène (réel × 1,2), les longs
   couchés le long de X. Source : scène « Ingredients » de
@@ -120,11 +127,16 @@ passe par Open-Meteo au lieu de `/ajax/html/guerandais_temperature`.
   realiste » : planche scans / low-poly), export vers
   `blender/ingredients-realistes-raw.glb` puis `optimize`
   (`--texture-size 1024`) ;
-- `src/scripts/CoffretSet.js` : **essai sur la fiche Tex-Mex** (ni
-  ingrédients ni ouverture, `SET_PRODUCT` dans `CoffretReveal.js`), d'après
+- `src/scripts/CoffretSet.js` : **décor de toutes les fiches**, essayé
+  d'abord sur Tex-Mex (qui n'a ni ingrédients ni ouverture), d'après
   le slide « Tous les sels de mer sont iodés » (Figma, Slides LE GUERANDAIS
-  2027, nœud 623:927). Décor 3D construit dans le repère de la caméra autour
-  du produit en grand, en hauteurs de produit : mur et sol rouges en crépi
+  2027, nœud 623:927). Une couleur de mur par produit (`WALLS`, teinte de
+  l'étiquette, sombre et saturée comme le rouge du slide) ; sol, rebond et
+  ambiance en découlent (`SHADES`), fondu de couleur au passage d'une fiche
+  à sa voisine. Produit assombri sous le faisceau (`PRODUCT_TONE`, couleur
+  d'origine gardée sur le matériau), sauf la spirale des Créoles (`noTone`).
+  Décor 3D construit dans le repère de la caméra autour
+  du produit en grand, en hauteurs de produit : mur et sol en crépi
   (bump), faisceau = spot projeté à travers une bande diagonale (`map`,
   ombre portée du tube), rebond rouge ; soleil et environnement de la scène
   atténués pendant qu'il est visible (`DIM`), sinon ils noient le faisceau.

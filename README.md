@@ -91,6 +91,7 @@ retirées, mise à l'échelle) :
 | Modèle | Auteur | Licence |
 | --- | --- | --- |
 | [Chili Pepper](https://poly.pizza/m/eVVfvGBbBD9) (piment) | Poly by Google | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| [Chili Pepper](https://poly.pizza/m/2x3UVYE7D-R) (piment de la fiche, repris de landing-texmex : `chili.glb`) | jeremy | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 | [Lime](https://poly.pizza/m/3NwnG7YRk7A) (combava) | Poly by Google | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 | [Garlic](https://poly.pizza/m/0obkpR0BuEa) (ail) | Poly by Google | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 | [Ginger root](https://poly.pizza/m/7BRpTI0RVnW) (gingembre, curcuma) | Poly by Google | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
