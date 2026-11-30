@@ -217,6 +217,8 @@ export default class CoffretOpening {
 
     // spirale : ingrédients et nuée de sel, une fois les modèles chargés
     this.spiral = new THREE.Group();
+    // épargnée par l'assombrissement du produit sous le décor (CoffretSet)
+    this.spiral.userData.noTone = true;
     rig.add(this.spiral);
     const realistic = REALISTIC
       ? this.loader.loadAsync(realisticUrl).then((gltf) => {

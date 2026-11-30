@@ -1,7 +1,9 @@
 /**
- * Décor 3D d'une fiche produit (essai : Tex-Mex), d'après le slide « Tous
- * les sels de mer sont iodés » : mur et sol rouges en crépi, faisceau de
- * lumière en diagonale sur le mur, le tube posé au sol avec son ombre.
+ * Décor 3D des fiches produit, d'après le slide Tex-Mex « Tous les sels de
+ * mer sont iodés » : mur et sol en crépi, faisceau de lumière en diagonale
+ * sur le mur, le produit posé au sol avec son ombre. Une couleur par
+ * produit (`WALLS`), d'après son étiquette ; fondue au passage d'une fiche
+ * à sa voisine.
  *
  * Construit dans le repère de la caméra, autour du produit en grand (sur
  * l'axe de la caméra, voir CoffretReveal) : X vers la droite de l'écran,
@@ -10,8 +12,26 @@
  * avec la fiche (visibilité = avancement de la fiche du produit).
  */
 
-// Couleurs (sRGB) : mur et sol, rebond rouge sur le produit.
-const COLORS = { bounce: 0xff2a1a, floor: 0x8c0a13, wall: 0x7a0811 };
+// Couleur du mur par produit (sRGB) : teinte de l'étiquette, sombre et
+// saturée comme le rouge du slide Tex-Mex. Sol, rebond et ambiance en
+// découlent (`SHADES`).
+const WALLS = {
+  creoles: 0x0d4f48, // vert d'eau
+  'fleur-de-sel': 0x4a1258, // violet
+  'gros-sel': 0x121d55, // bleu nuit
+  herbes: 0x2f4a12, // vert
+  indiennes: 0x8a5a08, // ocre
+  legumes: 0x6e2a10, // terre cuite
+  moulu: 0x0b4a85, // bleu
+  piment: 0x5a0f1e, // bordeaux
+  texmex: 0x7a0811, // rouge (le slide)
+  vanille: 0x3a2c52, // prune
+};
+// Teintes dérivées du mur, réglées sur le Tex-Mex (sol 0x8c0a13, rebond
+// 0xff2a1a, ciel 0xff8a80, sol de l'ambiance 0x5a0008) : sol un peu plus
+// clair que le mur, rebond et ciel saturés à la luminosité donnée, sol de
+// l'ambiance assombri.
+const SHADES = { bounce: 0.55, floor: 1.15, ground: 0.74, sky: 0.75 };
 // Mise en place, en hauteurs de produit : recul du mur derrière le produit,
 // étendue des plans.
 const LAYOUT = { size: 60, wall: 2.6 };
@@ -31,7 +51,9 @@ export default class CoffretSet {
   constructor({ THREE, scene, sun }) {
     Object.assign(this, { THREE, scene, sun });
     this.base = { environment: scene.environmentIntensity, sun: sun.intensity };
-    this.visibility = 0;
+    this.walls = Object.fromEntries(Object.entries(WALLS).map(([k, c]) => [k, new THREE.Color(c)]));
+    this.color = new THREE.Color();
+    this.hsl = {};
     const group = new THREE.Group();
     group.visible = false;
     scene.add(group);
@@ -41,18 +63,17 @@ export default class CoffretSet {
     const bump = noiseTexture(THREE, 256);
     bump.wrapS = bump.wrapT = THREE.RepeatWrapping;
     bump.repeat.set(14, 14);
-    const material = (color) =>
+    const material = () =>
       new THREE.MeshStandardMaterial({
         bumpMap: bump,
         bumpScale: 1.5,
-        color: new THREE.Color(color),
         envMapIntensity: 0.2,
         roughness: 0.88,
         transparent: true,
       });
     const plane = new THREE.PlaneGeometry(1, 1);
-    this.wall = new THREE.Mesh(plane, material(COLORS.wall));
-    this.floor = new THREE.Mesh(plane, material(COLORS.floor));
+    this.wall = new THREE.Mesh(plane, material());
+    this.floor = new THREE.Mesh(plane, material());
     this.floor.rotation.x = -Math.PI / 2;
     [this.wall, this.floor].forEach((m) => {
       m.receiveShadow = true;
@@ -69,27 +90,50 @@ export default class CoffretSet {
     group.add(beam, beam.target);
     this.beam = beam;
     // ambiance : rebond rouge depuis le sol, et un peu de lumière générale
-    this.bounce = new THREE.PointLight(COLORS.bounce, 0, 0, 0);
-    this.fill = new THREE.HemisphereLight(0xff8a80, 0x5a0008, 0);
+    this.bounce = new THREE.PointLight(0xffffff, 0, 0, 0);
+    this.fill = new THREE.HemisphereLight(0xffffff, 0xffffff, 0);
     group.add(this.bounce, this.fill);
   }
 
-  /* À chaque image. visibility : 0 à 1 ; camera ; center : centre du produit
-     en grand (monde) ; H : sa demi-hauteur (monde) ; product : son nœud. */
-  update({ H, camera, center, product, visibility }) {
+  /* À chaque image. camera ; center : centre du produit en grand (monde) ;
+     products : { H (demi-hauteur en grand, monde), detail (avancement de
+     sa fiche, 0 à 1), key, node }. Deux fiches à la fois au passage d'un
+     produit à son voisin : couleur et hauteur pondérées par l'avancement. */
+  update({ camera, center, products }) {
     const { group } = this;
+    let visibility = 0;
+    let H = 0;
+    const color = this.color.setRGB(0, 0, 0);
+    products.forEach((prod) => {
+      this.tone(prod.node, prod.detail);
+      const wall = this.walls[prod.key];
+      if (!wall || prod.detail <= 0) return;
+      visibility += prod.detail;
+      H += prod.H * prod.detail;
+      color.r += wall.r * prod.detail;
+      color.g += wall.g * prod.detail;
+      color.b += wall.b * prod.detail;
+    });
+    if (visibility > 0) {
+      H /= visibility;
+      color.multiplyScalar(1 / visibility);
+      visibility = Math.min(visibility, 1);
+    }
     this.scene.environmentIntensity = this.base.environment * (1 - DIM.environment * visibility);
     this.sun.intensity = this.base.sun * (1 - DIM.sun * visibility);
-    this.tone(product, visibility);
     group.visible = visibility > 0.001;
     if (!group.visible) return;
+    this.paint(color);
     group.position.copy(center);
     group.quaternion.copy(camera.quaternion);
 
     // sol au pied du produit, mur derrière lui ; plans assez grands pour
     // couvrir le cadre, quel que soit le décentrement de l'objectif
+    // sol prolongé jusque sous la caméra : un produit bas (fleur de sel) la
+    // met loin en hauteurs de produit, et on voyait le bord du sol
     const size = LAYOUT.size * H;
-    this.floor.position.set(0, -H, -size / 2 + 3 * H);
+    const near = Math.max(3 * H, center.distanceTo(camera.position) + H);
+    this.floor.position.set(0, -H, near - size / 2);
     this.floor.scale.set(size, size, 1);
     this.wall.position.set(0, -H + size / 2, -LAYOUT.wall * H);
     this.wall.scale.set(size, size, 1);
@@ -110,16 +154,34 @@ export default class CoffretSet {
     this.fill.intensity = AMBIENT.fill * visibility;
   }
 
-  /* Produit assombri sous le faisceau (couleurs d'origine gardées). */
+  /* Mur, sol et lumières colorés d'après la couleur du mur. */
+  paint(wall) {
+    const { hsl } = this;
+    this.wall.material.color.copy(wall);
+    this.floor.material.color.copy(wall).multiplyScalar(SHADES.floor);
+    this.fill.groundColor.copy(wall).multiplyScalar(SHADES.ground);
+    wall.getHSL(hsl);
+    this.bounce.color.setHSL(hsl.h, 1, SHADES.bounce);
+    this.fill.color.setHSL(hsl.h, 1, SHADES.sky);
+  }
+
+  /* Produit assombri sous le faisceau (couleurs d'origine gardées, sur le
+     matériau : il peut être partagé). Sous-arbres marqués noTone épargnés
+     (ingrédients de l'ouverture des Créoles). */
   tone(node, visibility) {
-    if (!node || visibility === this.lastTone) return;
-    this.lastTone = visibility;
+    if (!node || visibility === node.userData.tone) return;
+    node.userData.tone = visibility;
     const k = 1 - (1 - PRODUCT_TONE) * visibility;
-    node.traverse((o) => {
-      if (!o.isMesh) return;
-      o.userData.baseColor ??= o.material.color.clone();
-      o.material.color.copy(o.userData.baseColor).multiplyScalar(k);
-    });
+    const walk = (o) => {
+      if (o.userData.noTone) return;
+      if (o.isMesh) {
+        const m = o.material;
+        m.userData.baseColor ??= m.color.clone();
+        m.color.copy(m.userData.baseColor).multiplyScalar(k);
+      }
+      o.children.forEach(walk);
+    };
+    walk(node);
   }
 }
 
