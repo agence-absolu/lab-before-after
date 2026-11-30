@@ -402,6 +402,20 @@ export default class CoffretOpening {
   }
 
   /* À chaque image (dt en s). */
+  /* Point le plus bas du tube ouvert (flancs), le long de up (monde) ; null
+     s'il est fermé. CoffretReveal s'en sert pour le poser sur le sol du
+     décor, quelles que soient l'ouverture et la bascule à la main. */
+  lowest(up) {
+    if (!this.rig?.visible) return null;
+    const mesh = this.parts.side;
+    mesh.updateWorldMatrix(true, false);
+    const P = this.side.attributes.position;
+    const v = this.tmp.v;
+    let low = Infinity;
+    for (let i = 0; i < P.count; i++) low = Math.min(low, v.fromBufferAttribute(P, i).applyMatrix4(mesh.matrixWorld).dot(up));
+    return low;
+  }
+
   update(dt) {
     const { parts, rig, state, tmp } = this;
     const active = Object.values(state).some((v) => v > 0.0005);

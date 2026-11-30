@@ -119,7 +119,10 @@ passe par Open-Meteo au lieu de `/ajax/html/guerandais_temperature`.
   comprise). Second clic : un tour, les ingrédients rentrent de dos, la
   boîte se referme ; en quittant la fiche, fermeture directe accélérée.
   Le tube est rejoué par un gréement enfant du nœud du produit, flancs
-  déformés à chaque image (déroulé à longueur d'arc conservée). Ingrédients
+  déformés à chaque image (déroulé à longueur d'arc conservée). Ouvert, il
+  est posé exactement sur le sol du décor : `CoffretReveal` mesure le point
+  le plus bas des flancs (`lowest`) et déplace le produit d'autant, bascule
+  à la main comprise. Ingrédients
   **réalistes** (`REALISTIC`, sans mélange avec le low-poly) :
   `src/assets/models/ingredients-realistes.glb`, scans Poly Haven et
   Sketchfab allégés vers 3 000 faces, textures 1K, crédités dans le README ;

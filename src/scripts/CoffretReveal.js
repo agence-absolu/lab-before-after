@@ -783,6 +783,16 @@ export default class CoffretReveal {
 
     // tube de Créoles ouvert (CoffretOpening.js)
     this.opening?.update(dt);
+    // ouvert, il est posé exactement sur le sol du décor (la levée de la
+    // bascule, plus haut, suppose un cylindre fermé) : point le plus bas
+    // mesuré, produit déplacé d'autant
+    const op = this.opening?.prod;
+    const low = op && this.opening.lowest(this.up);
+    if (low != null) {
+      const H = Math.min(this.detailHalf ?? 0, ((this.detailHalfWidth ?? 0) * op.half) / op.halfWidth);
+      const floor = tmp.detailPos.dot(this.up) - H;
+      op.node.position.addScaledVector(this.up, (floor - low) * op.detail);
+    }
 
     // ingrédients au pied du produit en grand (zone libre, sol au bas de la scène)
     this.ingredients?.update(
