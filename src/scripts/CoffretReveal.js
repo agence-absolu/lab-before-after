@@ -113,7 +113,7 @@ const FOCUS = 0.1;
 const TILT = { max: 0.55, perPixel: 0.008, settle: 1.2 };
 // Fiche produit : durée (s) d'ouverture, hauteur du produit en part de
 // l'écran (grand écran / mobile), distance en part de celle de la grille,
-// rotation lente (rad/s) et recul des autres produits (m).
+// et recul des autres produits (m) ; sa rotation : LAP.
 // Le produit est borné en hauteur (part de l'écran) et en largeur (part de
 // la zone libre à gauche du volet) : les boîtes larges ne débordent pas.
 // Ingrédients de la fiche (CoffretIngredients.js) : ils apparaissent à cette
@@ -125,7 +125,15 @@ const INGREDIENTS_AT = 0.75;
 // (256 px : environ 1 mm par pixel) ; fine, patina : part de chaque
 // composante dans la texture.
 const GRAIN = { amount: 0.27, fine: 0.55, patina: 0.3, scale: 3.6 };
-const DETAIL = { depth: 0.8, duration: 0.9, height: 0.62, heightCompact: 0.6, recede: 0.25, spin: 0.35, width: 0.45 };
+const DETAIL = { depth: 0.8, duration: 0.9, height: 0.62, heightCompact: 0.6, recede: 0.25, width: 0.45 };
+// Dans la fiche, un seul tour (s) : lent de face, au départ comme à
+// l'arrivée, vite sur le verso (deux fois la vitesse moyenne), arrêt en
+// douceur de face. Angle : 2π (u − sin 2πu / 2π), u = temps / durée.
+const LAP = 7;
+const lapAngle = (t) => {
+  const u = clamp(t / LAP);
+  return Math.PI * 2 * u - Math.sin(Math.PI * 2 * u);
+};
 
 const SCROLL_KEYS = [' ', 'ArrowDown', 'ArrowUp', 'End', 'Home', 'PageDown', 'PageUp'];
 
@@ -318,6 +326,7 @@ export default class CoffretReveal {
         spin: 0,
         tilt: 0,
         turn: 0,
+      lap: 0,
       };
     });
     renderer.domElement.setAttribute('aria-hidden', 'true');
@@ -719,8 +728,17 @@ export default class CoffretReveal {
         node.position.lerp(tmp.detailPos, prod.detail);
         const fit = Math.min(this.detailHalf / prod.half, this.detailHalfWidth / prod.halfWidth);
         size += (fit - gridScale) * prod.detail;
-        // (sauf tube ouvert : il garde sa couture face à l'écran)
-        if (!prod.hold) prod.turn += dt * DETAIL.spin * prod.detail;
+        // un tour (LAP), ajouté pas à pas à turn (que l'ouverture des
+        // Créoles anime aussi) ; sauf tube ouvert : il garde sa couture
+        // face à l'écran
+        if (!prod.hold) {
+          const lap = prod.lap + dt * prod.detail;
+          prod.turn += lapAngle(lap) - lapAngle(prod.lap);
+          prod.lap = lap;
+        }
+      } else {
+        // de retour dans la grille : le prochain passage refait son tour
+        prod.lap = 0;
       }
       node.position.addScaledVector(tmp.toCam, -DETAIL.recede * hide);
       node.scale.copy(prod.baseScale).multiplyScalar(size * (1 - hide));

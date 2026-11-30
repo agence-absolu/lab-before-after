@@ -57,7 +57,8 @@ passe par Open-Meteo au lieu de `/ajax/html/guerandais_temperature`.
   (immobiles ; au survol, avancée et tour sur eux-mêmes ; glisser pour
   tourner) ; noms en HTML projetés.
   Nom ou clic sur le produit : sa **fiche**. Les autres produits reculent et
-  disparaissent, lui vient en grand à gauche et tourne lentement, un volet
+  disparaissent, lui vient en grand à gauche et fait un tour (lent de face,
+  rapide sur le verso, `LAP`), un volet
   (`role="dialog"`) entre par la droite (en haut sur mobile) ; flèches vers
   les voisins, Échap ou clic à côté pour fermer, scroll bloqué. Sur grand
   écran la scène couvre toute la section, un `setViewOffset` garde le
