@@ -81,3 +81,22 @@ la page d'accueil du lab.
   les bundles portent une empreinte dans leur nom (Vite le fait) ;
 - une URL sans extension qui ne correspond à aucun fichier retombe sur
   `index.html` (routage côté client).
+
+## Crédits
+
+Ingrédients 3D de la fiche produit (`src/assets/models/ingredients.glb`),
+modèles low-poly de [Poly Pizza](https://poly.pizza), retouchés (pièces
+retirées, mise à l'échelle) :
+
+| Modèle | Auteur | Licence |
+| --- | --- | --- |
+| [Chili Pepper](https://poly.pizza/m/eVVfvGBbBD9) (piment) | Poly by Google | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| [Lime](https://poly.pizza/m/3NwnG7YRk7A) (combava) | Poly by Google | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| [Garlic](https://poly.pizza/m/0obkpR0BuEa) (ail) | Poly by Google | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| [Ginger root](https://poly.pizza/m/7BRpTI0RVnW) (gingembre, curcuma) | Poly by Google | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| [Celery](https://poly.pizza/m/4-iKS5krvwN) (céleri) | jeremy | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| [Capsicum](https://poly.pizza/m/QPAwvDKhxm) (poivron), Leek (poireau) | Kenney ([Food Kit](https://kenney.nl/assets/food-kit)) | CC0 |
+| [Onion](https://poly.pizza/m/Q27Be6XKkb), [Tomato](https://poly.pizza/m/EVTveOjwHG) | Kay Lousberg | CC0 |
+
+Feuilles (basilic, laurier, coriandre), brins (thym, romarin) et gousse de
+vanille : modélisés pour cette démo.

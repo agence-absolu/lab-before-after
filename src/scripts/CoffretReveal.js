@@ -1,6 +1,7 @@
 import { gsap } from 'gsap';
 import { CustomEase } from 'gsap/CustomEase';
 import modelUrl from '../assets/models/coffret-40-ans.glb?url';
+import CoffretIngredients from './CoffretIngredients.js';
 import { DETAILS, SITE } from './coffretProducts.js';
 
 /**
@@ -113,6 +114,9 @@ const TILT = { max: 0.55, perPixel: 0.008, settle: 1.2 };
 // rotation lente (rad/s) et recul des autres produits (m).
 // Le produit est borné en hauteur (part de l'écran) et en largeur (part de
 // la zone libre à gauche du volet) : les boîtes larges ne débordent pas.
+// Ingrédients de la fiche (CoffretIngredients.js) : ils apparaissent à cette
+// part de la transition, le produit presque arrivé en grand.
+const INGREDIENTS_AT = 0.75;
 const DETAIL = { depth: 0.8, duration: 0.9, height: 0.62, heightCompact: 0.6, recede: 0.25, spin: 0.35, width: 0.45 };
 
 const SCROLL_KEYS = [' ', 'ArrowDown', 'ArrowUp', 'End', 'Home', 'PageDown', 'PageUp'];
@@ -224,7 +228,8 @@ export default class CoffretReveal {
     this.floor = floor;
 
     // ── Modèle ────────────────────────────────────────────────────────────
-    const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(modelUrl);
+    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    const gltf = await loader.loadAsync(modelUrl);
     const root = gltf.scene;
     root.traverse((o) => {
       if (!o.isMesh) return;
@@ -307,6 +312,10 @@ export default class CoffretReveal {
     renderer.domElement.setAttribute('aria-hidden', 'true');
 
     this.camera = new THREE.PerspectiveCamera(30, 1, 0.01, 20);
+    // ingrédients de la fiche produit (modèles et moteur chargés à part)
+    // (à l'échelle du produit le plus haut, quel que soit celui affiché)
+    const ref = this.products.reduce((a, b) => (b.half > a.half ? b : a));
+    this.ingredients = new CoffretIngredients({ THREE, camera: this.camera, loader, reduce: this.reduce, ref, scene });
     this.tmp = {
       detailPos: new THREE.Vector3(),
       spin: new THREE.Quaternion(),
@@ -411,7 +420,17 @@ export default class CoffretReveal {
     this.text.inert = this.namesLayer.inert = true;
     gsap.to(this.state, this.detailTween({ detail: 1 }));
     gsap.to(prod, this.detailTween({ detail: 1 }));
+    this.showIngredients(prod);
     this.panel.querySelector('.CoffretReveal-panelTitle').focus({ preventScroll: true });
+  }
+
+  /* Ingrédients du produit en grand, quand il est presque à sa place. */
+  showIngredients(prod) {
+    this.ingredientsCall?.kill();
+    this.ingredients?.hide();
+    this.ingredientsCall = gsap.delayedCall(this.reduce ? 0 : DETAIL.duration * INGREDIENTS_AT, () => {
+      if (this.current === prod) this.ingredients?.show(prod);
+    });
   }
 
   /* Flèches : le produit affiché regagne la grille, le voisin le remplace. */
@@ -423,6 +442,7 @@ export default class CoffretReveal {
     this.settle(this.current);
     gsap.to(next, this.detailTween({ detail: 1 }));
     this.current = next;
+    this.showIngredients(next);
     this.fillPanel(next);
     this.live.textContent = DETAILS[next.key].title;
     // le focus était sur l'ancien titre, remplacé : il passe au nouveau
@@ -435,6 +455,8 @@ export default class CoffretReveal {
     const prod = this.current;
     if (!prod) return;
     this.current = null;
+    this.ingredientsCall?.kill();
+    this.ingredients?.hide();
     gsap.to(prod, this.detailTween({ detail: 0 }));
     this.settle(prod);
     gsap.to(this.state, this.detailTween({ detail: 0 }));
@@ -713,6 +735,21 @@ export default class CoffretReveal {
       }
     });
 
+    // ingrédients au pied du produit en grand (zone libre, sol au bas de la scène)
+    this.ingredients?.update(
+      {
+        back: this.back,
+        center: tmp.detailPos,
+        free,
+        H: this.stage.clientHeight,
+        half: this.detailHalf,
+        halfWidth: this.detailHalfWidth,
+        perPixel: this.detailPerPixel,
+        W,
+      },
+      dt,
+    );
+
     this.renderer.render(this.scene, camera);
   }
 
@@ -780,12 +817,24 @@ export default class CoffretReveal {
       });
     };
 
+    // passage du curseur sur les ingrédients de la fiche (glisser compris)
+    let last = null;
+    const point = (e) => {
+      const r = canvas.getBoundingClientRect();
+      return { t: e.timeStamp, x: e.clientX - r.left, y: e.clientY - r.top };
+    };
+
     canvas.addEventListener('pointermove', (e) => {
+      const cur = point(e);
+      if (last && this.current) this.ingredients?.sweep(last, cur);
+      last = cur;
       if (drag) {
         const dx = e.clientX - drag.x;
         drag.vel = drag.vel * 0.6 + dx * 0.4;
         drag.prod.grab += dx * 0.012;
         drag.x = e.clientX;
+        // fiche : faire tourner le produit secoue la table (onde de choc)
+        if (this.current) this.ingredients?.shock(dx);
         // vers le bas : on voit le dessus ; vers le haut : le dessous
         drag.prod.tilt = gsap.utils.clamp(-TILT.max, TILT.max, drag.prod.tilt + (e.clientY - drag.y) * TILT.perPixel);
         drag.y = e.clientY;
@@ -804,6 +853,7 @@ export default class CoffretReveal {
       if (box !== onBox) this.tease((onBox = box));
     });
     canvas.addEventListener('pointerleave', () => {
+      last = null;
       if (!drag) setHovered(null);
       if (onBox) this.tease((onBox = false));
     });
@@ -831,6 +881,13 @@ export default class CoffretReveal {
       dragged = false;
     });
     canvas.addEventListener('pointerdown', (e) => {
+      last = point(e);
+      // un tap sur un ingrédient le fait sauter, sans attraper le produit ni
+      // fermer la fiche
+      if (this.current && this.ingredients?.flick(last)) {
+        dragged = true;
+        return;
+      }
       // fiche ouverte : on attrape le produit n'importe où dans la scène
       const prod = this.current ?? pick(e);
       dragged = false;

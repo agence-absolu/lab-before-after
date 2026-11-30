@@ -70,6 +70,32 @@ passe par Open-Meteo au lieu de `/ajax/html/guerandais_temperature`.
   la description de la vanille est un texte de démo à valider. Le CTA mène à
   la page de la gamme sur leguerandais.fr : le site n'a pas de page par
   produit, ses nœuds produit redirigent.
+- `src/scripts/CoffretIngredients.js` : ingrédients de la **fiche**, à la
+  manière des piments de landing-texmex (`src/js/chilis.js`). Au pied du
+  produit en grand, ils apparaissent en cascade (`INGREDIENTS_AT` dans
+  `CoffretReveal.js`), un peu éparpillés, devant et derrière lui ; ce sont
+  des corps **matter-js** figés que le passage du curseur décroche (un tap
+  sur mobile) : ils roulent et sautent sur la « table » du produit, trois
+  rangs (derrière, à côté, devant) qui ont chacun leur sol au pied du
+  produit et ne se heurtent pas entre eux (`ROWS`, `CAT`) ; seul le rang du
+  milieu bute contre le produit. Murs de part et d'autre de la zone libre.
+  Tailles réelles entre ingrédients (fixées dans Blender), réduites d'un
+  facteur `SIZE` par rapport au produit. Physique 2D en pixels de la scène,
+  reportée en 3D sur le plan face à la caméra qui passe par le produit. Effacés au passage au
+  voisin et à la fermeture. Répartition par produit : `INGREDIENTS` ; les
+  sels nature n'en ont pas. Plats (feuilles, brins : `FLAT`) inclinés vers
+  l'écran et sans roulis. Modèles : `src/assets/models/ingredients.glb`, un
+  nœud par clé à l'origine, à l'échelle de la scène (réel × 1,2), les longs
+  couchés le long de X. Source : scène « Ingredients » de
+  `GUERANDAIS/work/40-ans-coffret/blender/ingredients.blend` (hors dépôt ;
+  la scène « Comparaison ingredients » garde la planche Kenney / Poly Pizza
+  qui a servi au choix). Modèles Poly Pizza (Poly by Google, jeremy, Kay
+  Lousberg) et Kenney, crédités dans le README (CC-BY) ; feuilles, brins et
+  vanille modélisés en bmesh ; curcuma = gingembre réduit et teinté.
+  Export glTF de la scène active (sélection : collection Ingredients) vers
+  `blender/ingredients-raw.glb`, puis la même commande `optimize` que le
+  coffret (`--texture-size 512`). Le script Kenney seul
+  (`40-ans-coffret/ingredients/build-ingredients.mjs`) est dépassé ;
 - **Modèle Blender** (hors dépôt) : `GUERANDAIS/work/40-ans-coffret/blender/
   coffret-40-ans.blend`, textures dans `blender/textures/` (étiquettes des pots
   dans `textures/labels/`). Nœuds : `Coffret`,
