@@ -18,10 +18,19 @@ le bandeau bascule entre « avant » (1988) et « après » (2028). Brief : doc
 Deux sources d'inspiration, à garder en tête pour toute évolution :
 
 - **la mécanique** vient de l'entête d'accueil de lesarcs.com
-  (`ParagraphHomepageHeader`) : parallaxe au scroll (image +60px, texte
-  −140px sur la hauteur du bandeau) et toggle de saison. Chez les Arcs le
-  toggle recharge en AJAX ; ici l'image « après » se révèle en cercle depuis
-  le bouton cliqué (`clip-path`) et l'année défile ;
+  (`ParagraphHomepageHeader`) : parallaxe au scroll (image +60px sur la
+  hauteur du bandeau ; les textes, posés sur la photo, la suivent) et toggle
+  de saison. Chez les Arcs le toggle recharge en AJAX ; ici l'image « après »
+  se révèle en cercle depuis le point cliqué (`clip-path`) et les textes
+  montent de derrière la ligne d'horizon ;
+- **la mise en page du bandeau** vient des maquettes Figma « Terre de sel -
+  AO Website » (fichier `ZE6Pd1UWdyIIePoeeVbPaT`, nœuds 111:2281 pour 1988
+  et 89:4192 pour 2028, années 1887/2027 sur les maquettes, 1988/2028 ici) :
+  1988 « Notre sel n'est pas né de la dernière marée. / Le sel Le Guérandais
+  fête ses 40 ans. » ; 2028 « On peut être millénaire *et avoir* 40 ans »
+  (« peut-être » de la maquette corrigé), « 40 » géant qui surgit de
+  derrière l'horizon ; toggle en pilule. Gotham (absente) remplacée par
+  Montserrat Black, Roxborough Medium (absente du thème) par la DemiBold ;
 - **l'habillage** vient du site Le Guérandais, dont les sources Drupal sont
   dans `~/Sites/le-guerandais` (thème `web/themes/custom/leguerandais`).
   Le header est une reprise fidèle : `_header.scss` est une copie de
@@ -35,7 +44,15 @@ passe par Open-Meteo au lieu de `/ajax/html/guerandais_temperature`.
 ### Fichiers
 
 - `index.html` : header (Header + SubHeader) et bandeau `BeforeAfterHeader` ;
-  chaque état est décrit par les `data-*` de son bouton (année, légende) ;
+  photos et textes dans le repère de la maquette (`BeforeAfterHeader-frame`,
+  cadre de 2110 × 1107 en cover, `u()` dans le SCSS) ; chaque calque animé
+  (`-rise`) porte le masque de l'horizon (`horizon.png`) et glisse de
+  `--rise` (`@property`, jusqu'à sa course `--hide` pour se cacher) pendant
+  que son masque remonte d'autant. Phrases à 74 et 55 unités au lieu de 80
+  et 60 : Montserrat, plus large que Gotham, garde la largeur de la
+  maquette. Le masque
+  vient de celui du « 40 » de la maquette (tête de la paludière, clocher),
+  prolongé à plat sur la largeur. Sous 1100px, textes centrés ;
 - `src/scripts/BeforeAfterHeader.js` : bascule (boutons, ou clic n'importe où dans le bandeau : autre année, cercle depuis le point cliqué), compteur d'année, parallaxe ;
 - `src/scripts/Header.js` : burger, SubHeader au scroll, température ;
 - `src/scripts/CoffretReveal.js` + `_coffret-reveal.scss` : seconde section,
@@ -240,19 +257,14 @@ passe par Open-Meteo au lieu de `/ajax/html/guerandais_temperature`.
 
 ### Photos du bandeau
 
-Définitives : `40-ans-coffret/old-1988.jpg` (tirage d'époque, déjà vieilli :
-pas de retouche ici) et `new-2028.jpg`, même point de vue (paludier et
-paludière au las, clocher de Batz). Livrées en 1536 × 1024 : déclinées en
-1536 et 1200 (`src/assets/images/marais-{avant,apres}-{1200,1536}.jpg`,
-`magick … -strip -interlace JPEG -quality 80`), sans agrandissement. Sur
-très grand écran elles sont un peu étirées : demander une version plus
-grande si ça se voit.
-
-### En attente
-
-- **Accroche** « 40 ans, intensément » : proposée, pas validée.
-- **Pas de calque de premier plan** comme aux Arcs (titre qui passe derrière
-  le paysage) : il faudrait un PNG détouré.
+Tirées des maquettes Figma, plus grandes et plus hautes de ciel que les
+`40-ans-coffret/{old-1988,new-2028}.jpg` d'origine (1536 × 1024, recadrages
+des mêmes images) : chacune placée comme dans la maquette (ancienne en
+2174 × 1141 à (-32, -17) ; nouvelle à × 1,0308 à (-20, -17), voile noir de
+5 %) et recadrée au cadre de 2110 × 1107, puis déclinée en 2110 et 1440
+(`src/assets/images/marais-{avant,apres}-{1440,2110}.jpg`, `magick … -strip
+-interlace JPEG -quality 80`). Les deux horizons tombent au même endroit du
+cadre (à 5 px près, recalage SIFT).
 
 ### Mise en ligne
 

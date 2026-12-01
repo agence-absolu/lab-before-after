@@ -8,6 +8,24 @@
   src: url("../assets/fonts/RoxboroughCF-ExtraBold.woff2") format("woff2");
 }
 
+// Graisses reprises du thème du Guérandais pour les maquettes du bandeau :
+// DemiBold à la place du Medium (absent du thème), Heavy pour le toggle.
+@font-face {
+  font-display: swap;
+  font-family: "Roxborough CF";
+  font-style: normal;
+  font-weight: 600;
+  src: url("../assets/fonts/RoxboroughCF-DemiBold.woff2") format("woff2");
+}
+
+@font-face {
+  font-display: swap;
+  font-family: "Roxborough CF";
+  font-style: normal;
+  font-weight: 900;
+  src: url("../assets/fonts/RoxboroughCF-Heavy.woff2") format("woff2");
+}
+
 *,
 *::before,
 *::after {

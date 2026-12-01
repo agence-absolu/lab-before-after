@@ -1,8 +1,40 @@
 @use "variables" as *;
 
-// Bandeau d'accueil du Guérandais (ParagraphHomeHeader) + mécanique de
-// l'entête des Arcs : plan image en parallaxe, texte qui remonte au scroll,
-// toggle qui fait basculer le visuel.
+// Bandeau d'accueil du Guérandais + mécanique de l'entête des Arcs (plan
+// image en parallaxe, bascule entre deux états), mis en page d'après les
+// maquettes Figma « Terre de sel - AO Website » (nœuds 111:2281 et 89:4192).
+//
+// Photos et textes partagent le repère de la maquette : un cadre de
+// 2110 × 1107 (BeforeAfterHeader-frame) recadré comme un cover dans le
+// bandeau ; u(n) = n unités de la maquette. Les textes montent de derrière
+// la ligne d'horizon de la photo et y redescendent : chaque calque animé
+// (BeforeAfterHeader-rise) couvre le cadre, porte le masque de l'horizon
+// (horizon.png, tiré du masque de la maquette, prolongé à plat) et glisse de
+// --rise, pendant que son masque remonte d'autant : l'horizon reste en place.
+
+$frame-w: 2110;
+$frame-h: 1107;
+
+@function u($n) {
+  @return calc(#{$n} * 100cqw / #{$frame-w});
+}
+
+// Course de chaque calque, caché sous l'horizon (unités de la maquette ;
+// celle du « 40 » est celle de la maquette 1988) : --hide de chaque calque,
+// plus longue sous 1100px pour la phrase de 2028, placée plus haut.
+
+// Rythme : à l'aller, ce qui part descend vite, puis ce qui arrive monte ;
+// au retour, l'inverse.
+$ease-in: cubic-bezier(0.55, 0, 0.75, 0.2);
+$ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+// Longueur animable (transition d'une propriété personnalisée).
+@property --rise {
+  inherits: false;
+  initial-value: 0px;
+  syntax: "<length>";
+}
+
 .BeforeAfterHeader {
   aspect-ratio: 1280 / 720;
   background-color: $color-black;
@@ -23,10 +55,9 @@
     min-height: 0;
   }
 
-  // Dégradé de lisibilité sous le titre.
+  // Dégradé de lisibilité en haut, sous le header.
   &::after {
-    background: linear-gradient(to top, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0) 55%),
-      linear-gradient(to bottom, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0) 25%);
+    background: linear-gradient(to bottom, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0) 25%);
     content: "";
     inset: 0;
     pointer-events: none;
@@ -35,10 +66,23 @@
   }
 
   &-plane {
+    container-type: size;
     inset: 0;
     position: absolute;
     transform: translate3d(0, var(--img-y, 0), 0);
     will-change: transform;
+  }
+
+  // Le cadre de la maquette, en cover : il déborde du bandeau d'un côté ou
+  // de l'autre selon son format, toujours centré.
+  &-frame {
+    container-type: inline-size;
+    height: max(100cqh, 100cqw * #{$frame-h} / #{$frame-w});
+    left: 50%;
+    position: absolute;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: max(100cqw, 100cqh * #{$frame-w} / #{$frame-h});
   }
 
   &-image {
@@ -48,7 +92,8 @@
 
     img {
       height: 100%;
-      object-fit: cover;
+      // zoom centré sur l'horizon : il ne bouge pas sous les textes
+      transform-origin: 50% 56%;
       transition: transform 1.4s $ease-reveal;
       width: 100%;
     }
@@ -57,7 +102,7 @@
       transform: scale(1);
     }
 
-    // L'image « après » se révèle en cercle depuis le bouton cliqué.
+    // L'image « après » se révèle en cercle depuis le point cliqué.
     &--after {
       clip-path: circle(0% at var(--reveal-x, 50%) var(--reveal-y, 85%));
       transition: clip-path 1.2s $ease-reveal;
@@ -66,6 +111,180 @@
         transform: scale(1.12);
       }
     }
+  }
+
+  &-epoch {
+    inset: 0;
+    pointer-events: none;
+    position: absolute;
+  }
+
+  &-rise {
+    --hide: #{u(330)};
+    --rise: 0px;
+    inset: 0;
+    mask: url("../assets/images/horizon.png") 0 calc(-1 * var(--rise)) / 100% 100% no-repeat;
+    position: absolute;
+    translate: 0 var(--rise);
+
+    &--claimAfter {
+      --hide: #{u(340)};
+
+      @include less-than(1100px) {
+        --hide: #{u(560)};
+      }
+    }
+
+    // « 40 » éclaircit la photo, comme sur la maquette
+    &--forty {
+      --hide: #{u(438)};
+      mix-blend-mode: plus-lighter;
+    }
+  }
+
+  // 1988 : « Notre sel n'est pas né de la dernière marée. »
+  &-claimTitle {
+    color: rgba($color-white, 0.9);
+    font-family: $font-family-montserrat;
+    // 74 et non 80 : Montserrat, plus large que Gotham, garde ainsi la
+    // largeur de la maquette (de même 55 pour 60 plus bas)
+    font-size: u(74);
+    font-weight: 900;
+    left: u(1383.5);
+    line-height: 0.83;
+    position: absolute;
+    text-align: center;
+    top: u(398);
+    transform: translate(-50%, -50%);
+    white-space: nowrap;
+  }
+
+  &-claimText {
+    color: rgba($color-white, 0.9);
+    font-family: $font-family-roxborough;
+    font-size: u(50);
+    font-weight: 600;
+    left: u(1383);
+    line-height: 1.2;
+    position: absolute;
+    top: u(514);
+    transform: translate(-50%, -50%);
+    white-space: nowrap;
+  }
+
+  // 2028 : « On peut être millénaire et avoir 40 ans »
+  &-claimAfter {
+    color: rgba($color-white, 0.9);
+    font-family: $font-family-montserrat;
+    font-size: u(55);
+    font-weight: 900;
+    left: u(171);
+    line-height: 1;
+    position: absolute;
+    top: u(349);
+    transform: translateY(-50%);
+    width: u(615);
+
+    em {
+      font-style: italic;
+    }
+  }
+
+  // Bas de sa ligne posé sur u(599), comme sur la maquette.
+  &-forty {
+    color: rgba(235, 231, 228, 0.3);
+    font-family: $font-family-roxborough;
+    font-size: u(687.461);
+    font-weight: 800;
+    left: u(630.93);
+    letter-spacing: -0.0567em;
+    line-height: 0.5313;
+    position: absolute;
+    top: calc(#{u(599)} - 0.5313em);
+    white-space: nowrap;
+  }
+
+  &-ans {
+    color: rgba($color-white, 0.3);
+    font-family: $font-family-montserrat;
+    font-size: u(128);
+    font-weight: 600;
+    left: u(1531);
+    letter-spacing: u(-3);
+    line-height: 1;
+    mix-blend-mode: plus-lighter;
+    position: absolute;
+    top: u(531);
+    transform: translateY(-50%);
+  }
+
+  // Écran étroit : le cadre déborde trop pour les placements de la
+  // maquette ; textes centrés, à la largeur du bandeau, « 40 » réduit.
+  @include less-than(1100px) {
+    &-claimTitle,
+    &-claimText,
+    &-claimAfter,
+    &-forty,
+    &-ans {
+      left: 50%;
+      text-align: center;
+      text-wrap: balance;
+    }
+
+    &-claimTitle {
+      font-size: clamp(2.6rem, 6.4vw, 6rem);
+      top: u(450);
+      transform: translate(-50%, -100%);
+      white-space: normal;
+      width: 90vw;
+    }
+
+    &-claimText {
+      font-size: clamp(1.6rem, 3.4vw, 3.2rem);
+      top: u(470);
+      transform: translateX(-50%);
+      white-space: normal;
+      width: 90vw;
+    }
+
+    &-claimAfter {
+      font-size: clamp(2.4rem, 5.6vw, 5rem);
+      top: u(230);
+      transform: translate(-50%, -50%);
+      width: 90vw;
+    }
+
+    &-forty {
+      font-size: min(#{u(687.461)}, 64vw);
+      transform: translateX(-50%);
+    }
+
+    &-ans {
+      font-size: min(#{u(128)}, 12vw);
+      top: u(690);
+      transform: translate(-50%, -50%);
+    }
+  }
+
+  // ── Bascule ───────────────────────────────────────────────────────────
+  // Chaque calque porte la transition de l'état vers lequel il va : celle
+  // de la règle de l'état visé.
+
+  // 1988 visible (état par défaut) : la phrase remonte après la descente
+  // de celles de 2028.
+  &-rise--claimBefore {
+    transition: --rise 1s $ease-out 0.5s;
+  }
+
+  &-rise--claimAfter,
+  &-rise--forty {
+    --rise: var(--hide);
+    transition: --rise 0.6s $ease-in;
+  }
+
+  &-ans {
+    opacity: 0;
+    transition: opacity 0.3s linear;
   }
 
   &[data-state="after"] {
@@ -80,92 +299,36 @@
         transform: scale(1);
       }
     }
-  }
 
-  &-content {
-    align-items: flex-end;
-    bottom: calc(102 / 700 * 100%);
-    display: flex;
-    gap: 4rem;
-    justify-content: space-between;
-    left: 50%;
-    position: absolute;
-    transform: translateX(-50%);
-    z-index: 2;
-
-    @include less-than(800px) {
-      align-items: flex-start;
-      flex-direction: column;
-      gap: 2.4rem;
+    // 2028 : 1988 descend, puis « 40 » surgit, la phrase suit, « ans » en
+    // dernier.
+    .BeforeAfterHeader-rise--claimBefore {
+      --rise: var(--hide);
+      transition: --rise 0.7s $ease-in;
     }
 
-    @include less-than(600px) {
-      bottom: 4rem;
+    .BeforeAfterHeader-rise--forty {
+      --rise: 0px;
+      transition: --rise 1.2s $ease-out 0.45s;
     }
-  }
 
-  &-text {
-    transform: translate3d(0, var(--text-y, 0), 0);
-    will-change: transform;
-  }
+    .BeforeAfterHeader-rise--claimAfter {
+      --rise: 0px;
+      transition: --rise 1s $ease-out 0.7s;
+    }
 
-  &-year {
-    -webkit-text-stroke: 2px $color-white;
-    color: transparent;
-    font-family: $font-family-roxborough;
-    font-size: clamp(7rem, 16vw, 20rem);
-    font-variant-numeric: tabular-nums;
-    font-weight: 800;
-    line-height: 0.8;
-    margin-bottom: 1.6rem;
-  }
-
-  &-title {
-    font-family: $font-family-montserrat;
-    font-size: clamp(28px, calc(28px + 29 * (100vw - 600px) / 840), 57px);
-    font-weight: 800;
-    line-height: 1.1;
-    text-transform: uppercase;
-  }
-
-  &-subtitle {
-    display: block;
-    font-family: $font-family-roxborough;
-    font-size: 0.955em;
-    font-weight: 800;
-    text-transform: none;
+    .BeforeAfterHeader-ans {
+      opacity: 1;
+      transition: opacity 0.8s linear 1.1s;
+    }
   }
 
   &-toggle {
-    align-items: flex-end;
-    display: flex;
-    flex-direction: column;
-    flex-shrink: 0;
-    gap: 1.2rem;
-
-    @include less-than(800px) {
-      align-items: flex-start;
-    }
-  }
-
-  &-caption {
-    font-size: 1.4rem;
-    font-weight: 600;
-    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
-  }
-
-  // Position reprise de ParagraphHomeHeader-scrolldown ; l'aspect vient de
-  // .scrolldown (_global.scss).
-  &-scrolldown {
-    bottom: calc(30 / 700 * 100%);
+    bottom: clamp(2rem, 3.4%, 4rem);
     left: 50%;
     position: absolute;
     transform: translateX(-50%);
     z-index: 2;
-
-    @include less-than(800px) {
-      display: none;
-    }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -185,6 +348,17 @@
       }
     }
 
+    // pas de glissé : les textes paraissent et disparaissent en fondu
+    &-rise {
+      --rise: 0px !important;
+      transition: opacity 0.4s linear !important;
+    }
+
+    &-rise--claimAfter,
+    &-rise--forty {
+      opacity: 0;
+    }
+
     &[data-state="after"] {
       .BeforeAfterHeader-image--before img {
         transform: none;
@@ -194,10 +368,15 @@
         clip-path: none;
         opacity: 1;
       }
-    }
 
-    .scrolldown i::before {
-      animation: none;
+      .BeforeAfterHeader-rise--claimBefore {
+        opacity: 0;
+      }
+
+      .BeforeAfterHeader-rise--claimAfter,
+      .BeforeAfterHeader-rise--forty {
+        opacity: 1;
+      }
     }
   }
 }

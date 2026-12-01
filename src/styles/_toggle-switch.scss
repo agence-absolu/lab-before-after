@@ -1,43 +1,60 @@
 @use "variables" as *;
 
-// Toggle en pilule, sur le modèle du sélecteur de saison des Arcs
-// (toggle_switch), aux couleurs du Guérandais.
+// Toggle en pilule, d'après les maquettes du bandeau (Figma « Terre de sel -
+// AO Website ») : fond blanc translucide, pastille noire sous l'option
+// active, qui glisse de l'une à l'autre. Deux options, même largeur.
 .ToggleSwitch {
-  background-color: $color-white;
+  backdrop-filter: blur(2px);
+  background-color: rgba($color-white, 0.6);
   border-radius: 10rem;
-  display: inline-flex;
-  gap: 0.4rem;
-  padding: 0.6rem;
+  display: grid;
+  font-size: clamp(2.2rem, 2.2vw, 4.4rem);
+  grid-template-columns: 1fr 1fr;
+  padding: 0.25em;
+  position: relative;
+
+  // pastille de l'option active
+  &::before {
+    background-color: $color-black;
+    border-radius: 10rem;
+    bottom: 0.25em;
+    content: "";
+    left: 0.25em;
+    position: absolute;
+    top: 0.25em;
+    transition: translate 0.6s $ease-reveal;
+    width: calc(50% - 0.25em);
+  }
+
+  &:has(.ToggleSwitch-button:last-child[aria-pressed="true"])::before {
+    translate: 100% 0;
+  }
 
   &-button {
     background-color: transparent;
     border: 0;
     border-radius: 10rem;
-    color: $color-violet-dark;
+    color: $color-black;
     cursor: pointer;
-    font-size: 1.6rem;
-    font-weight: 800;
-    letter-spacing: 0.05em;
-    min-height: 4.2rem;
-    padding: 0.8rem 2.4rem;
+    font-family: $font-family-roxborough;
+    font-size: 1em;
+    font-weight: 900;
+    letter-spacing: 0.07em;
+    line-height: 1;
+    padding: 0.25em 0.31em;
+    position: relative;
+    // texte rogné aux capitales, comme sur la maquette (pilule moins haute)
+    text-box: trim-both cap alphabetic;
     touch-action: manipulation;
-    transition: background-color 0.3s, color 0.3s;
+    transition: color 0.4s;
     user-select: none;
 
-    // Pas de survol sur écran tactile : le contour resterait collé après le tap.
-    @media (hover: hover) {
-      &:hover {
-        outline: solid 2px $color-violet;
-      }
-    }
-
     &:focus-visible {
-      outline: solid 2px $color-violet-dark;
+      outline: solid 2px $color-black;
       outline-offset: 2px;
     }
 
     &[aria-pressed="true"] {
-      background-color: $color-violet;
       color: $color-white;
       pointer-events: none;
     }
