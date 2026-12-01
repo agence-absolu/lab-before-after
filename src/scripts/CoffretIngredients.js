@@ -5,6 +5,10 @@ import modelUrl from '../assets/models/ingredients.glb?url';
 // Piment : celui de landing-texmex (« Chili Pepper » by jeremy, Poly Pizza,
 // CC BY), à la place de celui d'ingredients.glb ; ses matériaux aussi.
 import chiliUrl from '../assets/models/chili.glb?url';
+// Essai sur Tex-Mex : piment entier et rondelles de Charles (motion design
+// de l'agence), modélisés dans Cinema 4D ; couleurs posées dans Blender,
+// rondelles allégées et tournées face à la caméra : voir CLAUDE.md.
+import pimentCharlesUrl from '../assets/models/piment-charles.glb?url';
 
 /**
  * Ingrédients de la fiche produit, comme les piments de landing-texmex : ils
@@ -30,7 +34,21 @@ import chiliUrl from '../assets/models/chili.glb?url';
 // { coriandre: 24, curcuma: 24, oignon: 24, romarin: 24 }.
 const INGREDIENTS = {
   piment: { piment: 24 },
+  // essai : piments entiers et rondelles de Charles
+  texmex: {
+    'piment-charles': 10,
+    ...Object.fromEntries(Array.from({ length: 7 }, (_, i) => [`rondelle-${i + 1}`, 2])),
+  },
 };
+// Rondelles : ronds, mais face coupée vers l'écran ; elles tournent dans
+// leur plan en roulant (pas sur elles-mêmes, on perdrait la coupe), un peu
+// de biais pour qu'on voie leur épaisseur.
+const DISC = (key) => key.startsWith('rondelle-');
+// Piment de Charles et ses rondelles : grossis d'autant par rapport au
+// piment d'Espelette (à volume de corps égal, droit et fin, il paraissait
+// bien plus petit).
+const CHARLES = 1.35;
+const DISC_YAW = 0.5;
 // Piment (modèle de landing-texmex) : longueur dans la scène (m, avant
 // SIZE). 0,25 : 0,28 fois la hauteur du tube à l'écran, la moyenne de
 // landing-texmex (piments de 12 à 28 vmin pour une boîte de 68 vh) ; d'où
@@ -39,7 +57,7 @@ const CHILI = 0.25;
 // couchés le long de X (sinon debout, ronds) ; plats : feuilles et brins,
 // inclinés vers l'écran pour être vus de face, sans rouler sur eux-mêmes
 const FLAT = new Set(['basilic', 'coriandre', 'laurier', 'romarin', 'thym']);
-const LONG = new Set([...FLAT, 'celeri', 'curcuma', 'gingembre', 'piment', 'poireau', 'vanille']);
+const LONG = new Set([...FLAT, 'celeri', 'curcuma', 'gingembre', 'piment', 'piment-charles', 'poireau', 'vanille']);
 
 // Taille par rapport au produit (à l'échelle réelle, ils paraissaient trop
 // gros à côté du produit en grand). Entre eux, les tailles sont réelles
@@ -116,7 +134,12 @@ export default class CoffretIngredients {
     this.plane = new THREE.Plane();
     this.tmp = { ndc: new THREE.Vector2(), q: new THREE.Quaternion(), v: new THREE.Vector3(), w: new THREE.Vector3() };
     this.axes = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) };
-    this.ready = Promise.all([loader.loadAsync(modelUrl), loader.loadAsync(chiliUrl), import('matter-js')]).then(([gltf, chili, Matter]) => {
+    this.ready = Promise.all([
+      loader.loadAsync(modelUrl),
+      loader.loadAsync(chiliUrl),
+      loader.loadAsync(pimentCharlesUrl),
+      import('matter-js'),
+    ]).then(([gltf, chili, charles, Matter]) => {
       this.Matter = Matter.default ?? Matter;
       // modèles et dimensions (m), dans leur pose de repos
       this.models = {};
@@ -127,6 +150,23 @@ export default class CoffretIngredients {
       // piment de landing-texmex, à sa taille relative (couché le long de X)
       const node = chiliNode(THREE, chili.scene, CHILI);
       this.models.piment = { node, size: sizeOf(node) };
+      // piment de Charles : volume de corps (tige exclue) de celui
+      // d'Espelette, × CHARLES ; ses rondelles à la même échelle que lui
+      // (tailles relatives du modèle)
+      const whole = chiliNode(THREE, charles.scene.getObjectByName('piment'), CHILI, node.userData.bulk * CHARLES);
+      this.models['piment-charles'] = { node: whole, size: sizeOf(whole) };
+      charles.scene.children
+        .filter((n) => DISC(n.name))
+        .forEach((n) => {
+          // la quantification range un décalage et une échelle dans le
+          // nœud : on les garde, on met à l'échelle et on recentre autour
+          const inner = new THREE.Group().add(n);
+          inner.scale.setScalar(whole.userData.scale);
+          inner.position.copy(new THREE.Box3().setFromObject(inner).getCenter(new THREE.Vector3()).negate());
+          const group = new THREE.Group().add(inner);
+          group.name = n.name;
+          this.models[n.name] = { node: group, size: sizeOf(group) };
+        });
     });
   }
 
@@ -166,13 +206,21 @@ export default class CoffretIngredients {
         this.scene.add(group);
         // pose propre : roulé autour de son axe (longs) ou tourné sur lui-même
         // (plats : endroit ou envers, jamais par la tranche)
+        const disc = DISC(key);
         const roll = flat ? (rnd() < 0.5 ? 0 : Math.PI) + (rnd() - 0.5) * 0.5 : rnd() * Math.PI * 2;
-        mesh.quaternion.setFromAxisAngle(long ? this.axes.x : this.axes.y, roll);
+        if (disc) {
+          mesh.quaternion
+            .setFromAxisAngle(this.axes.y, (rnd() - 0.5) * 2 * DISC_YAW)
+            .multiply(new THREE.Quaternion().setFromAxisAngle(this.axes.z, roll));
+        } else mesh.quaternion.setFromAxisAngle(long ? this.axes.x : this.axes.y, roll);
+        const reach = disc ? this.reach(key, mesh.quaternion) : 0;
         return {
           a: 0,
           angle: long ? (rnd() < 0.5 ? 0 : Math.PI) + (rnd() - 0.5) * 0.5 : (rnd() - 0.5) * 0.4,
           body: null,
+          disc,
           group,
+          reach,
           key,
           flat,
           long,
@@ -193,6 +241,33 @@ export default class CoffretIngredients {
         stagger: stagger(APPEAR, order.length),
       });
     }
+  }
+
+  /* Rondelle : distance (m, modèle à l'échelle 1) de son centre à son point
+     le plus bas à l'écran, une fois basculée vers l'écran et tournée de
+     biais, au pire des angles de roulement. Rayon de son disque physique :
+     au rayon du modèle, la tranche descendait sous le sol. */
+  reach(key, roll) {
+    const { THREE } = this;
+    const model = this.models[key];
+    if (!model.points) {
+      model.points = [];
+      model.node.updateMatrixWorld(true);
+      model.node.traverse((o) => {
+        if (!o.isMesh) return;
+        const p = o.geometry.attributes.position;
+        for (let i = 0; i < p.count; i += 3) model.points.push(new THREE.Vector3().fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld));
+      });
+    }
+    const tilt = new THREE.Quaternion().setFromAxisAngle(this.axes.x, TILT.round);
+    const q = new THREE.Quaternion();
+    const v = new THREE.Vector3();
+    let reach = 0;
+    for (let k = 0; k < 16; k++) {
+      q.setFromAxisAngle(this.axes.z, (k / 16) * Math.PI * 2).premultiply(tilt).multiply(roll);
+      model.points.forEach((p) => (reach = Math.max(reach, -v.copy(p).applyQuaternion(q).y)));
+    }
+    return reach;
   }
 
   /* Disposition : des emplacements réguliers sur toute la largeur (u, de
@@ -344,7 +419,9 @@ export default class CoffretIngredients {
   shape(item, px) {
     const w = item.size.x * px * 0.95;
     const h = (item.long ? Math.max(item.size.y, item.size.z) : item.size.y) * px * 0.9;
-    const r = ((w + h) / 4) * 0.95;
+    // rondelles : disque jusqu'à leur point bas réel (bord net ; réduit
+    // comme les autres ronds, elles s'enfonçaient dans le sol)
+    const r = item.disc ? item.reach * px : ((w + h) / 4) * 0.95;
     const a = item.angle;
     const rest = item.long ? Math.abs((w / 2) * Math.sin(a)) + Math.abs((h / 2) * Math.cos(a)) : r;
     return { h, r, rest, w };
@@ -488,7 +565,7 @@ export default class CoffretIngredients {
         .multiply(tmp.q.setFromAxisAngle(this.axes.z, -body.angle));
       item.mesh.quaternion
         .copy(item.roll)
-        .multiply(tmp.q.setFromAxisAngle(item.long ? this.axes.x : this.axes.y, item.flat ? 0 : (body.angle + item.angle) * 0.6));
+        .multiply(tmp.q.setFromAxisAngle(item.long ? this.axes.x : this.axes.y, item.flat || item.disc ? 0 : (body.angle + item.angle) * 0.6));
       group.scale.setScalar(s);
     });
   }
@@ -496,14 +573,27 @@ export default class CoffretIngredients {
 
 /* Piment de landing-texmex (src/js/chilis.js) : modèle ramené à la longueur
    voulue, couché le long de X (queue à gauche, pointe à droite, ventre de
-   la courbe vers le haut), centré ; corps rouge brillant, queue verte. */
-function chiliNode(THREE, root, length) {
+   la courbe vers le haut), centré ; corps rouge brillant, queue verte.
+   bulk : à la place de la longueur, volume du corps à atteindre (racine
+   cubique de sa boîte), pour un piment d'autres proportions. */
+function chiliNode(THREE, root, length, bulk) {
   root.updateMatrixWorld(true);
   let body;
   let stem;
   root.traverse((o) => {
     if (!o.isMesh) return;
-    const g = o.geometry.clone().applyMatrix4(o.matrixWorld);
+    // attributs en flottants d'abord : quantifiés (entiers normalisés,
+    // optimize), la transformation serait écrêtée à [-1, 1] (tiges étirées
+    // en longues baguettes)
+    const g = o.geometry.clone();
+    ['position', 'normal'].forEach((name) => {
+      const a = g.getAttribute(name);
+      if (!a || a.array instanceof Float32Array) return;
+      const f = new Float32Array(a.count * 3);
+      for (let i = 0; i < a.count; i++) f.set([a.getX(i), a.getY(i), a.getZ(i)], i * 3);
+      g.setAttribute(name, new THREE.BufferAttribute(f, 3));
+    });
+    g.applyMatrix4(o.matrixWorld);
     // le pédoncule est le matériau vert
     if (o.material.color.g > o.material.color.r) stem = g;
     else body = g;
@@ -532,12 +622,18 @@ function chiliNode(THREE, root, length) {
   const box = new THREE.Box3().setFromBufferAttribute(body.attributes.position).union(new THREE.Box3().setFromBufferAttribute(stem.attributes.position));
   const size = box.getSize(new THREE.Vector3());
   const center = box.getCenter(new THREE.Vector3());
-  const k = length / size.x;
+  const bodySize = new THREE.Box3().setFromBufferAttribute(body.attributes.position).getSize(new THREE.Vector3());
+  const cube = Math.cbrt(bodySize.x * bodySize.y * bodySize.z);
+  const k = bulk ? bulk / cube : length / size.x;
   const fit = new THREE.Matrix4().makeScale(k, k, k).multiply(new THREE.Matrix4().makeTranslation(-center.x, -center.y, -center.z));
   body.applyMatrix4(fit);
   stem.applyMatrix4(fit);
   const node = new THREE.Group();
   node.name = 'piment';
+  // facteur appliqué au modèle d'origine (pour mettre d'autres pièces du
+  // même fichier à la même échelle)
+  node.userData.scale = k;
+  node.userData.bulk = cube * k;
   node.add(
     new THREE.Mesh(body, new THREE.MeshStandardMaterial({ color: 0xd9121b, metalness: 0, roughness: 0.32 })),
     new THREE.Mesh(stem, new THREE.MeshStandardMaterial({ color: 0x3d7a1c, metalness: 0, roughness: 0.6 })),

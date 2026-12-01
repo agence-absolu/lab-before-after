@@ -88,7 +88,28 @@ passe par Open-Meteo au lieu de `/ajax/html/guerandais_temperature`.
   reportée en 3D sur le plan face à la caméra qui passe par le produit. Effacés au passage au
   voisin et à la fermeture. Répartition par produit : `INGREDIENTS` ; seul le
   piment d'Espelette en garde (retirés des légumes, herbes, vanille et
-  indiennes : le décor de la fiche suffit). Le piment est celui de landing-texmex
+  indiennes : le décor de la fiche suffit), plus un **essai sur Tex-Mex** :
+  piments entiers et rondelles de Charles (motion designer de l'agence,
+  `blender/Piment.gltf`, export Cinema 4D sans matériaux). Repris dans
+  `blender/piment-charles.blend` (scène « Piment Charles », collection
+  Export Charles) : piment
+  entier tiré de son second envoi, ridé (`blender/Piment_2.gltf` ; corps
+  allégé à 12 000 faces, tige à 2 500 et réduite à 0,6 depuis le bout du
+  corps, elle était énorme), mis × 4,95
+  à la taille du premier pour garder les rondelles proportionnées (le
+  premier, lisse, reste dans la collection « Piment lisse (ancien) »,
+  exclue), 7 rondelles soudées, allégées
+  à 3 000 faces, faces vues de l'extérieur en rouge et faces enfermées
+  (intérieur, graines) en crème, axe tourné face à la caméra. Export vers
+  `blender/piment-charles-raw.glb` puis `optimize` sans texture
+  (`src/assets/models/piment-charles.glb`). Côté JS : piment entier passé
+  par `chiliNode` (positions quantifiées converties en flottants avant
+  transformation, sinon tiges étirées en baguettes), calé sur le volume de
+  corps de celui d'Espelette (tige exclue : `bulk`) × `CHARLES` (1,35 : droit
+  et fin, il paraissait bien plus petit à volume égal), rondelles à la même échelle (`DISC`, tournent dans leur
+  plan sans rouler sur elles-mêmes ; disque physique jusqu'à leur point bas
+  réel, bascule et biais compris, `reach`, sinon elles s'enfoncent). La grappe (500 000 faces) n'est pas
+  reprise. Le piment d'Espelette est celui de landing-texmex
   (`src/assets/models/chili.glb`, « Chili Pepper » by jeremy, mêmes
   matériaux), substitué au modèle `piment` d'`ingredients.glb` au
   chargement (`chiliNode`), à la même taille relative que sur
