@@ -49,7 +49,7 @@ passe par Open-Meteo au lieu de `/ajax/html/guerandais_temperature`.
   choses selon la position du scroll). Deux parts qui s'enchaînent, chacune
   à son rythme (`LID`, `SCENE`) : le couvercle, puis la sortie et le
   rangement des produits. Fermée, la boîte entrouvre son couvercle au survol.
-  À l'ouverture, la page défile pour caler la section sur la fenêtre ; ce
+  À l'ouverture, et à celle d'une fiche, la page défile pour caler la section sur la fenêtre ; ce
   défilement automatique pose `is-auto-scrolling` sur `<html>`, que
   `Header.js` lit pour ne pas faire réapparaître le SubHeader.
   Le couvercle file vers la droite, hors cadre ; les dix produits couchés

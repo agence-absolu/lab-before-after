@@ -378,28 +378,7 @@ export default class CoffretReveal {
     this.tease(false);
     // à l'ouverture, la section (haute d'un écran) se cale sur la fenêtre :
     // tout le spectacle est visible, sans rien de la section voisine
-    if (this.open) {
-      const offset = this.container.getBoundingClientRect().top;
-      if (Math.abs(offset) > 1) {
-        // défilement automatique : le SubHeader, qui réapparaît quand la page
-        // remonte, ne doit pas venir couvrir le haut de la section (Header.js)
-        const root = document.documentElement;
-        const target = Math.round(window.scrollY + offset);
-        const started = performance.now();
-        root.classList.add('is-auto-scrolling');
-        // retiré une fois la cible atteinte (ou au bout de 1,5 s), deux images
-        // plus tard : le SubHeader traite le dernier scroll dans un rAF
-        const watch = () => {
-          if (Math.abs(window.scrollY - target) > 1 && performance.now() - started < 1500) {
-            requestAnimationFrame(watch);
-            return;
-          }
-          requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('is-auto-scrolling')));
-        };
-        window.scrollTo({ behavior: this.reduce ? 'auto' : 'smooth', top: target });
-        requestAnimationFrame(watch);
-      }
-    }
+    if (this.open) this.alignSection();
     // chaque part à son rythme, au prorata de ce qui reste à jouer (si l'on
     // reclique en cours de route, ça repart de là)
     const { lid, scene } = this.state;
@@ -428,6 +407,30 @@ export default class CoffretReveal {
     gsap.to(this.state, { duration: 0.5, ease: 'power2.out', tease: on && !this.open ? 1 : 0 });
   }
 
+  /* Cale la section (haute d'un écran) sur la fenêtre, en défilant : à
+     l'ouverture du coffret et à celle d'une fiche produit. */
+  alignSection() {
+    const offset = this.container.getBoundingClientRect().top;
+    if (Math.abs(offset) <= 1) return;
+    // défilement automatique : le SubHeader, qui réapparaît quand la page
+    // remonte, ne doit pas venir couvrir le haut de la section (Header.js)
+    const root = document.documentElement;
+    const target = Math.round(window.scrollY + offset);
+    const started = performance.now();
+    root.classList.add('is-auto-scrolling');
+    // retiré une fois la cible atteinte (ou au bout de 1,5 s), deux images
+    // plus tard : le SubHeader traite le dernier scroll dans un rAF
+    const watch = () => {
+      if (Math.abs(window.scrollY - target) > 1 && performance.now() - started < 1500) {
+        requestAnimationFrame(watch);
+        return;
+      }
+      requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('is-auto-scrolling')));
+    };
+    window.scrollTo({ behavior: this.reduce ? 'auto' : 'smooth', top: target });
+    requestAnimationFrame(watch);
+  }
+
   /* Fiche produit : le produit vient en grand, les autres s'effacent, le
      volet entre par la droite. Seulement une fois les produits rangés. */
   openDetail(prod, { keyboard = false } = {}) {
@@ -436,6 +439,9 @@ export default class CoffretReveal {
     this.current = prod;
     // ouverte au clavier : au retour, le focus sur le nom se voit
     this.openedByKeyboard = keyboard;
+    // la fiche occupe toute la section : on la cale sur la fenêtre (le
+    // défilement par programme passe malgré le scroll bloqué)
+    this.alignSection();
     this.fillPanel(prod);
     this.panel.hidden = false;
     // le volet part de hors champ : une image pour que la transition joue
