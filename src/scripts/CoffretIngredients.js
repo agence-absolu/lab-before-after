@@ -102,8 +102,9 @@ const shade = ({ W, free }) => (free < W ? MARGIN.shade : 0);
 // rang a son sol physique, là où le sol du décor se projette à l'écran ; un
 // ingrédient retombe sur le sol de son rang, à la taille que lui donne sa
 // profondeur (perspective). Ceux du rang 0 butent contre le produit.
-// Trop nombreux pour ne pas se chevaucher, les ingrédients ne se heurtent
-// pas entre eux (sinon, décrochés, ils s'écarteraient en explosant).
+// Ceux d'un même rang se heurtent, sauf les paires qui se chevauchent au
+// décrochage (posés en tas, ils s'écarteraient en explosant) : elles
+// s'ignorent jusqu'à s'être séparées (ignore, voir release et settle).
 const FRONT = 6;
 const ROWS = Array.from({ length: FRONT + 3 }, (_, k) => k - 2);
 // sol du dernier rang : à cette part de la hauteur de la scène du bas
@@ -167,6 +168,10 @@ export default class CoffretIngredients {
       import('matter-js'),
     ]).then(([gltf, chili, charles, Matter]) => {
       this.Matter = Matter.default ?? Matter;
+      // paires ignorées (filtre de collision : ignore, voir release)
+      const { Detector } = this.Matter;
+      const canCollide = Detector.canCollide;
+      Detector.canCollide = (a, b) => !a.ignore?.has(b) && canCollide(a, b);
       // modèles et dimensions (m), dans leur pose de repos
       this.models = {};
       const sizeOf = (node) => new THREE.Box3().setFromObject(node).getSize(new THREE.Vector3());
@@ -281,7 +286,7 @@ export default class CoffretIngredients {
       });
     this.place(rnd);
     // pop en partant du produit vers l'extérieur
-    const order = [...this.items].sort((a, b) => Math.abs(a.dx) - Math.abs(b.dx));
+    const order = [...this.items].sort((a, b) => Math.abs(a.u) - Math.abs(b.u));
     if (this.reduce) order.forEach((item) => (item.a = 1));
     else {
       gsap.to(order, {
@@ -334,10 +339,18 @@ export default class CoffretIngredients {
   }
 
   /* Rang : contre le produit, forcément devant ou derrière lui ; plus loin,
-     n'importe lequel. */
+     n'importe lequel ; de préférence un rang où il ne chevauche aucun des
+     ingrédients déjà placés (sinon, posés l'un dans l'autre, ils restent
+     enlacés au repos). */
   rowOf(item, dx, hw, px) {
     const touching = Math.abs(dx) < hw + item.size.x * px * 0.4;
-    const rows = touching ? ROWS.filter((row) => row) : ROWS;
+    const allowed = touching ? ROWS.filter((row) => row) : ROWS;
+    const free = allowed.filter((row) =>
+      this.items.every(
+        (other) => other === item || other.depth !== row || Math.abs(other.dx - dx) > ((other.size.x + item.size.x) / 2) * px * GROW,
+      ),
+    );
+    const rows = free.length ? free : allowed;
     let pick = item.r * rows.reduce((sum, row) => sum + WEIGHTS[row], 0);
     return rows.find((row) => (pick -= WEIGHTS[row]) < 0) ?? rows.at(-1);
   }
@@ -452,7 +465,7 @@ export default class CoffretIngredients {
     const collisionFilter = {
       category: CAT.item(row),
       group: 0,
-      mask: CAT.wall | CAT.floor(row) | (row === 0 ? CAT.product : 0),
+      mask: CAT.wall | CAT.floor(row) | CAT.item(row) | (row === 0 ? CAT.product : 0),
     };
     const options = { collisionFilter, friction: 0.6, frictionAir: 0.012, restitution: 0.3 };
     item.body = item.long
@@ -461,6 +474,8 @@ export default class CoffretIngredients {
     Body.setAngle(item.body, -item.angle);
     Body.setStatic(item.body, true);
     item.body.plugin.item = item;
+    // sur le filtre du corps : matter copie celui des options
+    Object.assign(item.body.collisionFilter, { body: item.body, ignore: new Set() });
     Composite.add(this.engine.world, item.body);
   }
 
@@ -478,12 +493,36 @@ export default class CoffretIngredients {
   }
 
   release(body, v) {
-    const { Body, Sleeping } = this.Matter;
-    if (body.isStatic) Body.setStatic(body, false);
+    const { Body, Collision, Sleeping } = this.Matter;
+    if (body.isStatic) {
+      // chevauchements du moment : ignorés jusqu'à séparation (settle)
+      const f = body.collisionFilter;
+      this.items.forEach(({ body: other }) => {
+        if (!other || other === body || other.collisionFilter.category !== f.category) return;
+        if (!Collision.collides(body, other)) return;
+        f.ignore.add(other.collisionFilter);
+        other.collisionFilter.ignore.add(f);
+      });
+      Body.setStatic(body, false);
+    }
     Sleeping.set(body, false);
     const max = 45;
     Body.setVelocity(body, { x: gsap.utils.clamp(-max, max, v.x), y: gsap.utils.clamp(-max, max, v.y) });
     Body.setAngularVelocity(body, gsap.utils.clamp(-0.4, 0.4, v.x * 0.012 + gsap.utils.random(-0.08, 0.08)));
+  }
+
+  /* Paires ignorées (release) qui se sont séparées : elles se heurtent de
+     nouveau. */
+  settle() {
+    const { Bounds } = this.Matter;
+    this.items.forEach(({ body }) => {
+      const f = body?.collisionFilter;
+      f?.ignore.forEach((g) => {
+        if (Bounds.overlaps(body.bounds, g.body.bounds)) return;
+        f.ignore.delete(g);
+        g.ignore.delete(f);
+      });
+    });
   }
 
   bodies() {
@@ -579,6 +618,7 @@ export default class CoffretIngredients {
     const span = Math.max(hw * 2, Math.min(base.x - MARGIN.left, free - shade(frame) - MARGIN.right - base.x));
     items.forEach((item) => {
       const dx = item.u * span;
+      item.dx = dx;
       item.depth ??= this.rowOf(item, dx, hw, px);
       const rest = { x: base.x + dx, y: floorY(item.depth) - this.shape(item, this.rows[item.depth].px).rest };
       if (!item.body) this.attach(item, rest, px);
@@ -592,6 +632,7 @@ export default class CoffretIngredients {
         this.Matter.Engine.update(this.engine, STEP);
         this.acc -= STEP;
       }
+      this.settle();
     }
 
     const camQ = camera.quaternion;

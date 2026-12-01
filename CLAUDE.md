@@ -120,7 +120,7 @@ passe par Open-Meteo au lieu de `/ajax/html/guerandais_temperature`.
   profondeurs réelles (deux derrière, un à côté, `FRONT` devant jusqu'en
   bas de la section) : sol physique de chaque rang à la projection du sol
   3D, taille selon la profondeur (grossissement plafonné, `GROW` ; rangs du
-  bas moins peuplés, `WEIGHTS`) ; ombres portées sur le sol du décor ; les rangs ne se heurtent pas entre eux
+  bas moins peuplés, `WEIGHTS`) ; ombres portées sur le sol du décor ; les rangs ne se heurtent pas entre eux, les ingrédients d'un même rang si, sauf les paires qui se chevauchent au décrochage (sinon elles s'écarteraient en explosant) : elles s'ignorent jusqu'à s'être séparées (`ignore` dans le filtre de collision, `Detector.canCollide` enrobé, `release`, `settle`) ; au tirage, chacun prend de préférence un rang où il ne chevauche aucun des ingrédients déjà placés (`rowOf`), sinon deux rondelles restaient enlacées au repos
   (`ROWS`, `CAT`, `layoutRows`) ; seul le rang du milieu bute contre le
   produit. Murs de part et d'autre de la zone libre.
   Tailles réelles entre ingrédients (fixées dans Blender), réduites d'un
