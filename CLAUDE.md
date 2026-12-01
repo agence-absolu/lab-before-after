@@ -143,12 +143,30 @@ passe par Open-Meteo au lieu de `/ajax/html/guerandais_temperature`.
   (intérieur, graines) en crème, axe tourné face à la caméra ; couleurs de
   sommets (`Col`) : occlusion ambiante précalculée dans Cycles (chaque
   rondelle seule, piment avec sa tige) et taches de bruit rouge profond /
-  orangé, multipliées par les matériaux. Côté JS, matières moins
-  « plastique » (`SKIN` : rouge profond, vernis léger aux reflets nets,
-  reflets d'environnement atténués ; chair mate). Le rose saumon venait des
-  reflets blancs étalés sur la peau (et d'un `sheen`, retiré). Export vers
-  `blender/piment-charles-raw.glb` puis `optimize` sans texture
-  (`src/assets/models/piment-charles.glb`). Côté JS : piment entier passé
+  orangé, multipliées par les matériaux. **Textures** de Charles
+  (`blender/textures-matieres-piment`) : son atlas (`Piment.jpg`, relief
+  `texture_pbr_20250901_normal.png`) suit les UV de son premier envoi,
+  donc celles des rondelles (gardées à l'allègement, `UVMap`) ; pas celles
+  du piment ridé, remaillé, qui reçoit sa peau en motif répété
+  (`Seamless chili.jpg`, projection en boîte, relief tiré de sa
+  luminance). Les deux cuits (Cycles, émission et normales) dans une UV
+  commune `Bake` du corps et des 7 rondelles, corps agrandi au rangement :
+  `blender/textures/piment-bake-{color,normal}.png` (2K), branchées sur
+  `piment-peau` et `piment-interieur` (matériaux de cuisson
+  `bake-src-*` gardés dans le .blend). Attention : la cible de cuisson
+  de la scène était restée sur les couleurs de sommets (occlusion) ; la
+  remettre sur les images avant toute cuisson. Côté JS, matières moins
+  « plastique » (`SKIN` : textures reprises du modèle ; piment entier à
+  part, `BODY` : sa peau telle quelle faisait viande crue, rose et
+  marbrée, d'où rouge profond modulé par le rouge de la texture à
+  contraste réduit, relief à moitié ; vernis léger aux
+  reflets nets, reflets d'environnement atténués ; chair mate). Le rose
+  saumon venait des reflets blancs étalés sur la peau (et d'un `sheen`,
+  retiré). Export de la collection active, scène active seule, couleurs de
+  sommets actives (`export_vertex_color='ACTIVE'`), vers
+  `blender/piment-charles-raw.glb` puis `optimize` (`--texture-compress
+  webp --texture-size 1024`, environ 770 Ko ;
+  `src/assets/models/piment-charles.glb`). Côté JS : piment entier passé
   par `chiliNode` (positions quantifiées converties en flottants avant
   transformation, sinon tiges étirées en baguettes), calé sur le volume de
   corps de celui d'Espelette (tige exclue : `bulk`) × `CHARLES` (1,2 : droit

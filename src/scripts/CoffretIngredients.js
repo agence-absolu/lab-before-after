@@ -48,24 +48,32 @@ const DISC = (key) => key.startsWith('rondelle-');
 // piment d'Espelette (à volume de corps égal, droit et fin, il paraissait
 // bien plus petit).
 const CHARLES = 1.2;
-// Ses matières (moins « plastique ») : peau rouge profond, assez mate sous
-// un vernis cireux aux reflets petits et nets (clearcoat) ; chair et graines
-// crème, mates. Reflets de l'environnement atténués (envMapIntensity,
-// specularIntensity) : étalés sur toute la peau, ils la délavaient en rose
-// saumon ; de même un voile en lumière rasante (sheen), retiré. Couleurs multipliées par
-// celles des sommets (occlusion et taches précalculées dans Blender).
+// Ses matières (moins « plastique ») : textures de Charles (couleur et
+// relief, cuites dans Blender : atlas pour les rondelles, peau ridée en
+// motif répété pour le piment entier), sous un vernis cireux aux reflets
+// petits et nets (clearcoat) ; chair et graines mates. Reflets de
+// l'environnement atténués (envMapIntensity, specularIntensity) : étalés sur
+// toute la peau, ils la délavaient en rose saumon ; de même un voile en
+// lumière rasante (sheen), retiré. Couleurs multipliées par celles des
+// sommets (occlusion précalculée dans Blender).
 const SKIN = {
-  flesh: { color: 0xf6dcb4, roughness: 0.75 },
+  flesh: { roughness: 0.75 },
   skin: {
     clearcoat: 0.5,
     clearcoatRoughness: 0.08,
-    color: 0x8a0510,
     envMapIntensity: 0.35,
     roughness: 0.45,
     specularIntensity: 0.6,
   },
   stem: { clearcoat: 0.3, clearcoatRoughness: 0.3, color: 0x2f6315, roughness: 0.7 },
 };
+// Piment entier : sa peau en motif répété (Seamless chili de Charles),
+// telle quelle, tirait vers le rose terne, marbrée comme de la viande crue.
+// Teinte rouge profond (color, linéaire : 0x8a0510) modulée par le rouge de
+// la texture, rapporté à sa moyenne (mean), à contraste réduit (contrast :
+// part des variations gardée) ; relief adouci (relief), les plis viennent
+// surtout du modèle. Les rondelles gardent l'atlas tel quel.
+const BODY = { color: [0.254, 0.0015, 0.005], contrast: 0.5, gain: 1.25, mean: 0.3945, relief: 0.5 };
 const DISC_YAW = 0.5;
 // Piment (modèle de landing-texmex) : longueur dans la scène (m, avant
 // SIZE). 0,25 : 0,28 fois la hauteur du tube à l'écran, la moyenne de
@@ -171,10 +179,28 @@ export default class CoffretIngredients {
       // piment de Charles : volume de corps (tige exclue) de celui
       // d'Espelette, × CHARLES ; ses rondelles à la même échelle que lui
       // (tailles relatives du modèle)
+      // textures du modèle (couleur, relief), reprises sur nos matières
+      const textures = {};
+      charles.scene.traverse((o) => {
+        if (!o.isMesh) return;
+        const { map, name, normalMap, normalScale } = o.material;
+        textures[{ 'piment-interieur': 'flesh', 'piment-peau': 'skin' }[name]] = { map, normalMap, normalScale };
+      });
       const skin = Object.fromEntries(
-        Object.entries(SKIN).map(([k, v]) => [k, new THREE.MeshPhysicalMaterial({ metalness: 0, vertexColors: true, ...v })]),
+        Object.entries(SKIN).map(([k, v]) => [k, new THREE.MeshPhysicalMaterial({ metalness: 0, vertexColors: true, ...textures[k], ...v })]),
       );
-      const whole = chiliNode(THREE, charles.scene.getObjectByName('piment'), CHILI, node.userData.bulk * CHARLES, skin);
+      const body = skin.skin.clone();
+      body.normalScale = skin.skin.normalScale.clone().multiplyScalar(BODY.relief);
+      body.onBeforeCompile = (shader) => {
+        const [r, g, b] = BODY.color;
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <map_fragment>',
+          `#include <map_fragment>
+          diffuseColor.rgb = vec3(${r}, ${g}, ${b}) * ${BODY.gain.toFixed(3)}
+            * mix(1.0, diffuseColor.r / ${BODY.mean.toFixed(4)}, ${BODY.contrast.toFixed(3)});`,
+        );
+      };
+      const whole = chiliNode(THREE, charles.scene.getObjectByName('piment'), CHILI, node.userData.bulk * CHARLES, { ...skin, skin: body });
       this.models['piment-charles'] = { node: whole, size: sizeOf(whole) };
       charles.scene.children
         .filter((n) => DISC(n.name))
