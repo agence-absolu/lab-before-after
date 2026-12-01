@@ -93,15 +93,24 @@ passe par Open-Meteo au lieu de `/ajax/html/guerandais_temperature`.
   produit, ses nœuds produit redirigent.
 - **Loader et qualité adaptée** du coffret, repris de `~/Sites/products-parade`
   (commit 6e10993, même code) pour les PC modestes : loader (`is-ready`,
-  `CoffretReveal-loader`, au milieu de la colonne de droite) tant que la
+  `CoffretReveal-loader`, au milieu de la colonne du coffret) tant que la
   scène n'est pas chargée et **préchauffée** (`warmUp` : shaders compilés
   pour les deux jeux de lumières, décor des fiches caché ou visible,
   textures et géométries envoyées à la carte graphique ; ingrédients et
   tube ouvert préchauffés à leur arrivée, `warmUpExtras`,
-  `CoffretOpening.ready`) ; densité de pixels et cartes d'ombre qui
-  baissent par crans si la médiane du temps entre images dépasse 22 ms
-  (`QUALITY`, `adaptQuality`), un cran sans gain annulé ; `?qualite=n`
-  fige un niveau (0 à 3) ;
+  `CoffretOpening.ready`) ; qualité au niveau 0 fixe par défaut, comme
+  sur products-parade depuis son commit 8e03fcd (l'ajustement automatique
+  y faisait sauter la scène) : `?qualite=auto` l'active (densité de pixels
+  et cartes d'ombre qui baissent par crans après deux médianes d'affilée
+  au-delà de 22 ms, page active seulement, une seconde après les
+  préchauffages, changement avant le rendu ; un cran sans gain annulé :
+  `QUALITY`, `adaptQuality`), `?qualite=n` fige un niveau (0 à 2). Plus
+  de rendu coffret fermé et immobile (`resting`), une image sur deux
+  quand la page n'a pas le focus. Loader de ce même commit : tube de sel
+  qui se remplit avec le chargement (`progress`, vitesse bornée par
+  `LOADER.fill` : visible même en cache), mais gardé dans la colonne du
+  coffret, sans fond noir pleine page (la section est sous le bandeau) ;
+  calage du défilé non repris (pas de défilé ici) ;
 - `src/scripts/CoffretIngredients.js` : ingrédients de la **fiche**, à la
   manière des piments de landing-texmex (`src/js/chilis.js`). Au pied du
   produit en grand, ils apparaissent en cascade (`INGREDIENTS_AT` dans

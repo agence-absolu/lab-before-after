@@ -33,8 +33,10 @@ $coffret-violet: #4a1a6b;
       opacity: 1;
     }
 
+    // une fois le tube de sel rempli jusqu'en haut
     .CoffretReveal-loader {
       opacity: 0;
+      transition-delay: 0.2s;
       visibility: hidden;
     }
   }
@@ -220,17 +222,18 @@ $coffret-violet: #4a1a6b;
     }
   }
 
-  &-spinner {
-    animation: CoffretReveal-spin 0.9s linear infinite;
-    border: 0.2rem solid rgba($color-violet, 0.15);
-    border-radius: 50%;
-    border-top-color: $color-violet;
-    height: 4.8rem;
-    width: 4.8rem;
+  // tube de sel en violet (traits et remplissage en currentColor) ; le
+  // contenu monte du fond, de 44 unités (sous le tube) à 0 (plein), selon
+  // l'avancement posé par le JS
+  &-saltBox {
+    color: $color-violet;
+    height: 7.5rem;
+    overflow: visible;
+    width: 5rem;
+  }
 
-    @media (prefers-reduced-motion: reduce) {
-      animation-duration: 3s;
-    }
+  &-saltBoxFill {
+    transform: translateY(calc((1 - var(--CoffretReveal-progress, 0)) * 44px));
   }
 
   &-names {
@@ -475,11 +478,5 @@ $coffret-violet: #4a1a6b;
       outline: 2px solid $coffret-violet;
       outline-offset: 3px;
     }
-  }
-}
-
-@keyframes CoffretReveal-spin {
-  to {
-    transform: rotate(1turn);
   }
 }

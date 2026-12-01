@@ -135,27 +135,39 @@ const lapAngle = (t) => {
   return Math.PI * 2 * u - Math.sin(Math.PI * 2 * u);
 };
 
-// Qualité adaptée à la machine (adaptQuality) : du plus beau au plus léger,
-// densité de pixels (plafonnée à celle de l'écran) et part de la taille des
-// cartes d'ombre ; rien qui recompile les shaders (antialiasing et type
-// d'ombres restent). On descend d'un cran quand la médiane du temps entre
-// deux images, sur window images (ou span ms, au moins 10 images : une
-// machine à 5 images/s n'attend pas 12 s), dépasse budget (ms, ≈ 45
-// images/s) ; un
-// cran qui ne fait pas gagner 10 % est annulé, et l'on s'arrête là (limite
-// ailleurs : processeur, fréquence plafonnée par le navigateur). ?qualite=n
-// dans l'URL fige le niveau n (comparaisons).
+// Qualité (setQuality) : densité de pixels (plafonnée à celle de l'écran)
+// et part de la taille des cartes d'ombre, du plus beau au plus léger ; rien
+// qui recompile les shaders (antialiasing et type d'ombres restent).
+// Par défaut, niveau 0 fixe : l'ajustement automatique (adaptQuality) n'est
+// pas encore au point, il ne joue qu'avec ?qualite=auto ; ?qualite=n fige le
+// niveau n (comparaisons). Repris de products-parade (commit 8e03fcd).
+// Ajustement : médiane du temps entre deux images, sur window images (ou
+// span ms, au moins 10 images : une machine à 5 images/s n'attend pas 12 s),
+// mesurée seulement page active (focus : une autre application qui travaille
+// ralentit aussi les images) et delay ms après les derniers préchauffages.
+// On descend d'un cran après strikes mesures d'affilée au-delà de budget (ms,
+// ≈ 45 images/s) ; un cran qui ne fait pas gagner 10 % est annulé, et l'on
+// s'arrête là (limite ailleurs : processeur, fréquence plafonnée par le
+// navigateur).
+// Hors focus, la scène n'est rendue qu'une image sur idle (le reste de
+// l'ordinateur respire) ; coffret fermé et immobile, plus du tout.
 const QUALITY = {
   budget: 22,
+  delay: 1000,
+  idle: 2,
   levels: [
     { pixelRatio: 2, shadow: 1 },
     { pixelRatio: 1.5, shadow: 1 },
     { pixelRatio: 1, shadow: 0.5 },
-    { pixelRatio: 0.75, shadow: 0.5 },
   ],
   span: 2000,
+  strikes: 2,
   window: 60,
 };
+
+// Loader : durée (s) d'un remplissage complet du tube de sel, au plus vite
+// (progress) ; triche assumée pour qu'on voie l'animation.
+const LOADER = { fill: 1.4 };
 
 const SCROLL_KEYS = [' ', 'ArrowDown', 'ArrowUp', 'End', 'Home', 'PageDown', 'PageUp'];
 
@@ -228,6 +240,23 @@ export default class CoffretReveal {
     });
   }
 
+  /* Avancement du chargement (0 à 1), pour le tube de sel du loader :
+     modules, puis téléchargement du modèle (le gros du temps), puis
+     préchauffage. Le remplissage le suit à vitesse bornée (LOADER.fill :
+     durée d'un remplissage complet) : on le voit monter même si tout est
+     déjà en cache. Renvoie le tween, qui se résout quand il a rattrapé. */
+  progress(value) {
+    this.shown ??= { value: 0 };
+    const { shown } = this;
+    return gsap.to(shown, {
+      duration: this.reduce ? 0 : Math.max(0, value - shown.value) * LOADER.fill,
+      ease: 'none',
+      onUpdate: () => this.container.style.setProperty('--CoffretReveal-progress', shown.value.toFixed(3)),
+      overwrite: true,
+      value: Math.max(value, shown.value),
+    });
+  }
+
   /* Fin du chargement : le loader s'efface, la scène apparaît. */
   ready() {
     this.container.classList.add('is-ready');
@@ -244,6 +273,7 @@ export default class CoffretReveal {
     this.THREE = THREE;
 
     // ── Rendu ─────────────────────────────────────────────────────────────
+    this.progress(0.1);
     const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
@@ -278,7 +308,8 @@ export default class CoffretReveal {
 
     // ── Modèle ────────────────────────────────────────────────────────────
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-    const gltf = await loader.loadAsync(modelUrl);
+    const gltf = await loader.loadAsync(modelUrl, (e) => e.lengthComputable && this.progress(0.1 + (0.75 * e.loaded) / e.total));
+    this.progress(0.85);
     const root = gltf.scene;
     root.traverse((o) => {
       if (!o.isMesh) return;
@@ -384,14 +415,15 @@ export default class CoffretReveal {
       y: new THREE.Vector3(0, 1, 0),
     };
 
-    // qualité : niveau figé par l'URL, sinon ajusté en cours de route
-    const forced = Number.parseInt(new URLSearchParams(window.location.search).get('qualite'), 10);
-    const fixed = forced >= 0 && forced < QUALITY.levels.length;
-    this.quality = { fixed, level: 0, samples: [] };
-    this.setQuality(fixed ? forced : 0);
+    // qualité : niveau 0, ou figé par l'URL, ou ajusté (?qualite=auto)
+    const param = new URLSearchParams(window.location.search).get('qualite');
+    const forced = Number.parseInt(param, 10);
+    this.quality = { fixed: param !== 'auto', frame: 0, level: 0, samples: [], span: 0, strikes: 0 };
+    this.setQuality(forced >= 0 && forced < QUALITY.levels.length ? forced : 0);
 
     // préchauffage, derrière le loader (canvas encore masqué)
     await this.warmUp();
+    const filled = this.progress(1);
     new ResizeObserver(() => this.resize()).observe(this.stage);
     this.resize();
     // une image tout visible, hors de la vue (canvas masqué) : géométries
@@ -402,16 +434,23 @@ export default class CoffretReveal {
 
     const loop = (t) => {
       requestAnimationFrame(loop);
-      if (!this.visible) {
-        this.quality.last = null;
+      const q = this.quality;
+      q.frame++;
+      // hors écran, immobile, ou une image sur deux hors focus (voir QUALITY)
+      if (!this.visible || this.resting() || (!document.hasFocus() && q.frame % QUALITY.idle)) {
+        q.last = null;
         return;
       }
-      this.render(t / 1000);
+      // avant le rendu : changer de densité vide le canvas, l'image qui suit
+      // le remplit aussitôt (après, il resterait vide jusqu'à la suivante :
+      // un flash)
       this.adaptQuality(t);
+      this.render(t / 1000);
     };
     requestAnimationFrame((t) => {
       loop(t);
-      this.ready();
+      // le loader attend que le tube soit plein
+      filled.then(() => this.ready());
     });
     // ingrédients et tube ouvert des fiches, chargés à part : préchauffés
     // à leur arrivée, plutôt qu'à leur première apparition
@@ -473,6 +512,19 @@ export default class CoffretReveal {
     await this.unveiled(() => renderer.compileAsync(scene, camera));
     this.uploadTextures(extras);
     this.uploadTextures(scene);
+    // l'ajustement de qualité attend la fin de ce travail (adaptQuality)
+    this.warmedAt = performance.now();
+  }
+
+  /* Coffret fermé, rien en mouvement : l'image ne change pas, inutile de
+     la refaire. Deux images de marge, pour poser les valeurs finales des
+     tweens (le ticker de GSAP peut passer après cette boucle). Survol de la
+     boîte, ouverture, redimensionnement (resize rend lui-même) : relancé. */
+  resting() {
+    const { detail, tease } = this.state;
+    const still = this.p === 0 && !tease && !detail && !this.current && !gsap.isTweening(this.state);
+    this.stillFrames = still ? (this.stillFrames ?? 0) + 1 : 0;
+    return this.stillFrames > 2;
   }
 
   /* Textures des matériaux sous root envoyées à la carte graphique (sans
@@ -517,11 +569,16 @@ export default class CoffretReveal {
   adaptQuality(t) {
     const q = this.quality;
     if (q.fixed) return;
+    // page inactive, ou préchauffage récent : mesure suspendue
+    if (!document.hasFocus() || !this.warmedAt || t - this.warmedAt < QUALITY.delay) {
+      q.last = null;
+      return;
+    }
     const dt = t - (q.last ?? t);
     q.last = t;
     if (dt > 0 && dt < 1000) {
       q.samples.push(dt);
-      q.span = (q.span ?? 0) + dt;
+      q.span += dt;
     }
     if (q.samples.length < QUALITY.window && (q.span < QUALITY.span || q.samples.length < 10)) return;
     const median = q.samples.sort((a, b) => a - b)[q.samples.length >> 1];
@@ -534,7 +591,10 @@ export default class CoffretReveal {
       return;
     }
     q.before = null;
-    if (median <= QUALITY.budget) return;
+    // lent plusieurs fois d'affilée seulement : un à-coup passager ne compte pas
+    q.strikes = median > QUALITY.budget ? q.strikes + 1 : 0;
+    if (q.strikes < QUALITY.strikes) return;
+    q.strikes = 0;
     const now = JSON.stringify(this.qualityOf(q.level));
     let next = q.level + 1;
     while (next < QUALITY.levels.length && JSON.stringify(this.qualityOf(next)) === now) next++;

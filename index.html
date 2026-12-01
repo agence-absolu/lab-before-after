@@ -203,9 +203,26 @@
             <!-- Noms des produits : boutons qui ouvrent leur fiche. -->
             <div class="CoffretReveal-names" data-coffret="names"></div>
             <!-- Loader : jusqu'à ce que la scène soit chargée et préchauffée
-                 (is-ready, CoffretReveal.js), là où apparaîtra le coffret. -->
+                 (is-ready, CoffretReveal.js), là où apparaîtra le coffret.
+                 Le tube de sel se remplit avec l'avancement
+                 (--CoffretReveal-progress), repris de products-parade. -->
             <div class="CoffretReveal-loader" role="status">
-              <span class="CoffretReveal-spinner" aria-hidden="true"></span>
+              <svg class="CoffretReveal-saltBox" viewBox="0 0 40 60" width="50" height="75" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true">
+                <clipPath id="CoffretReveal-saltBoxInside">
+                  <path d="M8.5 19A11.5 3 0 0 0 31.5 19V51A11.5 3 0 0 1 8.5 51Z" />
+                </clipPath>
+                <!-- contenu : rempli, avec sa surface (ellipse), qui monte ;
+                     vide par défaut (transform), avant la feuille de styles -->
+                <g clip-path="url(#CoffretReveal-saltBoxInside)" stroke="none">
+                  <g class="CoffretReveal-saltBoxFill" transform="translate(0 44)">
+                    <rect x="4" y="14" width="32" height="46" fill="currentColor" />
+                    <ellipse cx="20" cy="14" rx="11.5" ry="3" fill="currentColor" opacity="0.55" />
+                  </g>
+                </g>
+                <!-- tube : dessus, flancs, fond, bord du bouchon -->
+                <ellipse cx="20" cy="10" rx="14" ry="4" />
+                <path d="M6 10V52A14 4 0 0 0 34 52V10M6 16A14 4 0 0 0 34 16" />
+              </svg>
               <span class="visually-hidden">Chargement du coffret…</span>
             </div>
           </div>
