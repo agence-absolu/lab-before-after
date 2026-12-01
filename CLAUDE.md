@@ -53,8 +53,9 @@ passe par Open-Meteo au lieu de `/ajax/html/guerandais_temperature`.
   maquette. Le masque
   vient de celui du « 40 » de la maquette (tête de la paludière, clocher),
   prolongé à plat sur la largeur. Sous 1100px, textes centrés, courses
-  allongées (600 unités) et « 40 » plafonné à 453 unités pour rester sous
-  la phrase de 2028 (vérifié en 768 × 1024, 1024 × 768 et 390 × 844) ;
+  allongées (600 unités) et « 40 ans » centré d'un bloc (« ans » à droite
+  du « 40 », comme sur la maquette, `--forty` au plus 453 unités) pour rester
+  sous la phrase de 2028 (vérifié en 768 × 1024, 1024 × 768 et 390 × 844) ;
 - `src/scripts/BeforeAfterHeader.js` : bascule (boutons, ou clic n'importe où dans le bandeau : autre année, cercle depuis le point cliqué), compteur d'année, parallaxe ;
 - `src/scripts/Header.js` : burger, SubHeader au scroll, température ;
 - `src/scripts/CoffretReveal.js` + `_coffret-reveal.scss` : seconde section,

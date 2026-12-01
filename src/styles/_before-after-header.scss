@@ -123,15 +123,14 @@ $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
     --hide: #{u(330)};
     --rise: 0px;
     inset: 0;
+    mask: url("../assets/images/horizon.png") 0 calc(-1 * var(--rise)) / 100% 100% no-repeat;
+    position: absolute;
+    translate: 0 var(--rise);
 
     // textes centrés : les phrases sont plus haut, la course plus longue
     @include less-than(1100px) {
       --hide: #{u(600)};
     }
-
-    mask: url("../assets/images/horizon.png") 0 calc(-1 * var(--rise)) / 100% 100% no-repeat;
-    position: absolute;
-    translate: 0 var(--rise);
 
     &--claimAfter {
       --hide: #{u(340)};
@@ -141,8 +140,9 @@ $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
       }
     }
 
-    // « 40 » éclaircit la photo, comme sur la maquette
-    &--forty {
+    // « 40 » et « ans » éclaircissent la photo, comme sur la maquette
+    &--forty,
+    &--ans {
       --hide: #{u(438)};
       mix-blend-mode: plus-lighter;
     }
@@ -218,7 +218,6 @@ $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
     left: u(1531);
     letter-spacing: u(-3);
     line-height: 1;
-    mix-blend-mode: plus-lighter;
     position: absolute;
     top: u(531);
     transform: translateY(-50%);
@@ -260,17 +259,27 @@ $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
       width: 90vw;
     }
 
-    // haut des chiffres (0,607 em au-dessus de l'horizon) sous la phrase
-    // de 2028 : au plus 453 unités, ce qui le réduit en paysage
+    // « 40 ans » centré d'un bloc, aux proportions de la maquette (« ans »
+    // à 0,186 fois la taille du « 40 », juste à sa droite, un peu au-dessus
+    // de l'horizon ; ensemble 1,65 fois la taille du « 40 »). Taille --forty :
+    // tient dans 90vw, et le haut des chiffres (0,607 em au-dessus de
+    // l'horizon) reste sous la phrase de 2028 : au plus 453 unités.
+    &-epoch--after {
+      --forty: min(#{u(453)}, 54vw);
+    }
+
     &-forty {
-      font-size: min(#{u(453)}, 64vw);
-      transform: translateX(-50%);
+      font-size: var(--forty);
+      left: calc(50% - 0.825 * var(--forty));
+      text-align: left;
     }
 
     &-ans {
-      font-size: min(#{u(128)}, 12vw);
-      top: u(690);
-      transform: translate(-50%, -50%);
+      font-size: calc(0.186 * var(--forty));
+      left: calc(50% + 0.485 * var(--forty));
+      letter-spacing: -0.0234em;
+      text-align: left;
+      top: calc(#{u(599)} - 0.099 * var(--forty));
     }
   }
 
@@ -285,14 +294,10 @@ $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   &-rise--claimAfter,
-  &-rise--forty {
+  &-rise--forty,
+  &-rise--ans {
     --rise: var(--hide);
     transition: --rise 0.6s $ease-in;
-  }
-
-  &-ans {
-    opacity: 0;
-    transition: opacity 0.3s linear;
   }
 
   &[data-state="after"] {
@@ -309,7 +314,7 @@ $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     // 2028 : 1988 descend, puis « 40 » surgit, la phrase suit, « ans » en
-    // dernier.
+    // dernier, tous de derrière l'horizon.
     .BeforeAfterHeader-rise--claimBefore {
       --rise: var(--hide);
       transition: --rise 0.7s $ease-in;
@@ -325,9 +330,9 @@ $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
       transition: --rise 1s $ease-out 0.7s;
     }
 
-    .BeforeAfterHeader-ans {
-      opacity: 1;
-      transition: opacity 0.8s linear 1.1s;
+    .BeforeAfterHeader-rise--ans {
+      --rise: 0px;
+      transition: --rise 1s $ease-out 0.9s;
     }
   }
 
@@ -363,7 +368,8 @@ $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     &-rise--claimAfter,
-    &-rise--forty {
+    &-rise--forty,
+    &-rise--ans {
       opacity: 0;
     }
 
@@ -382,7 +388,8 @@ $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
       }
 
       .BeforeAfterHeader-rise--claimAfter,
-      .BeforeAfterHeader-rise--forty {
+      .BeforeAfterHeader-rise--forty,
+      .BeforeAfterHeader-rise--ans {
         opacity: 1;
       }
     }
