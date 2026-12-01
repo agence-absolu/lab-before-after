@@ -100,7 +100,13 @@ passe par Open-Meteo au lieu de `/ajax/html/guerandais_temperature`.
   premier, lisse, reste dans la collection « Piment lisse (ancien) »,
   exclue), 7 rondelles soudées, allégées
   à 3 000 faces, faces vues de l'extérieur en rouge et faces enfermées
-  (intérieur, graines) en crème, axe tourné face à la caméra. Export vers
+  (intérieur, graines) en crème, axe tourné face à la caméra ; couleurs de
+  sommets (`Col`) : occlusion ambiante précalculée dans Cycles (chaque
+  rondelle seule, piment avec sa tige) et taches de bruit rouge profond /
+  orangé, multipliées par les matériaux. Côté JS, matières moins
+  « plastique » (`SKIN` : rouge profond, vernis léger aux reflets nets,
+  reflets d'environnement atténués ; chair mate). Le rose saumon venait des
+  reflets blancs étalés sur la peau (et d'un `sheen`, retiré). Export vers
   `blender/piment-charles-raw.glb` puis `optimize` sans texture
   (`src/assets/models/piment-charles.glb`). Côté JS : piment entier passé
   par `chiliNode` (positions quantifiées converties en flottants avant

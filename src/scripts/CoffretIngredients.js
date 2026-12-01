@@ -48,6 +48,24 @@ const DISC = (key) => key.startsWith('rondelle-');
 // piment d'Espelette (à volume de corps égal, droit et fin, il paraissait
 // bien plus petit).
 const CHARLES = 1.35;
+// Ses matières (moins « plastique ») : peau rouge profond, assez mate sous
+// un vernis cireux aux reflets petits et nets (clearcoat) ; chair et graines
+// crème, mates. Reflets de l'environnement atténués (envMapIntensity,
+// specularIntensity) : étalés sur toute la peau, ils la délavaient en rose
+// saumon ; de même un voile en lumière rasante (sheen), retiré. Couleurs multipliées par
+// celles des sommets (occlusion et taches précalculées dans Blender).
+const SKIN = {
+  flesh: { color: 0xf6dcb4, roughness: 0.75 },
+  skin: {
+    clearcoat: 0.5,
+    clearcoatRoughness: 0.08,
+    color: 0x8a0510,
+    envMapIntensity: 0.35,
+    roughness: 0.45,
+    specularIntensity: 0.6,
+  },
+  stem: { clearcoat: 0.3, clearcoatRoughness: 0.3, color: 0x2f6315, roughness: 0.7 },
+};
 const DISC_YAW = 0.5;
 // Piment (modèle de landing-texmex) : longueur dans la scène (m, avant
 // SIZE). 0,25 : 0,28 fois la hauteur du tube à l'écran, la moyenne de
@@ -153,13 +171,19 @@ export default class CoffretIngredients {
       // piment de Charles : volume de corps (tige exclue) de celui
       // d'Espelette, × CHARLES ; ses rondelles à la même échelle que lui
       // (tailles relatives du modèle)
-      const whole = chiliNode(THREE, charles.scene.getObjectByName('piment'), CHILI, node.userData.bulk * CHARLES);
+      const skin = Object.fromEntries(
+        Object.entries(SKIN).map(([k, v]) => [k, new THREE.MeshPhysicalMaterial({ metalness: 0, vertexColors: true, ...v })]),
+      );
+      const whole = chiliNode(THREE, charles.scene.getObjectByName('piment'), CHILI, node.userData.bulk * CHARLES, skin);
       this.models['piment-charles'] = { node: whole, size: sizeOf(whole) };
       charles.scene.children
         .filter((n) => DISC(n.name))
         .forEach((n) => {
           // la quantification range un décalage et une échelle dans le
           // nœud : on les garde, on met à l'échelle et on recentre autour
+          n.traverse((o) => {
+            if (o.isMesh) o.material = o.material.name === 'piment-interieur' ? skin.flesh : skin.skin;
+          });
           const inner = new THREE.Group().add(n);
           inner.scale.setScalar(whole.userData.scale);
           inner.position.copy(new THREE.Box3().setFromObject(inner).getCenter(new THREE.Vector3()).negate());
@@ -575,8 +599,9 @@ export default class CoffretIngredients {
    voulue, couché le long de X (queue à gauche, pointe à droite, ventre de
    la courbe vers le haut), centré ; corps rouge brillant, queue verte.
    bulk : à la place de la longueur, volume du corps à atteindre (racine
-   cubique de sa boîte), pour un piment d'autres proportions. */
-function chiliNode(THREE, root, length, bulk) {
+   cubique de sa boîte), pour un piment d'autres proportions ; materials :
+   { skin, stem } à la place des matériaux de landing-texmex. */
+function chiliNode(THREE, root, length, bulk, materials) {
   root.updateMatrixWorld(true);
   let body;
   let stem;
@@ -635,8 +660,8 @@ function chiliNode(THREE, root, length, bulk) {
   node.userData.scale = k;
   node.userData.bulk = cube * k;
   node.add(
-    new THREE.Mesh(body, new THREE.MeshStandardMaterial({ color: 0xd9121b, metalness: 0, roughness: 0.32 })),
-    new THREE.Mesh(stem, new THREE.MeshStandardMaterial({ color: 0x3d7a1c, metalness: 0, roughness: 0.6 })),
+    new THREE.Mesh(body, materials?.skin ?? new THREE.MeshStandardMaterial({ color: 0xd9121b, metalness: 0, roughness: 0.32 })),
+    new THREE.Mesh(stem, materials?.stem ?? new THREE.MeshStandardMaterial({ color: 0x3d7a1c, metalness: 0, roughness: 0.6 })),
   );
   return node;
 }
