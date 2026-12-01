@@ -236,8 +236,10 @@ export default class CoffretReveal {
     Object.assign(sun.shadow.camera, { bottom: -0.9, far: 4, left: -0.9, right: 0.9, top: 0.9 });
     scene.add(sun);
 
-    // sol invisible qui ne garde que les ombres, sur le fond lilas de la page
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.ShadowMaterial({ opacity: 0.18 }));
+    // sol invisible qui ne garde que les ombres, sur le fond lilas de la page ;
+    // sans écriture de profondeur : il masquerait le sol du décor des fiches
+    // (CoffretSet.js), dessiné après lui (bande lilas au pied du mur)
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.ShadowMaterial({ depthWrite: false, opacity: 0.18 }));
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;
     scene.add(floor);

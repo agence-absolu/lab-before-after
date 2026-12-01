@@ -131,11 +131,16 @@ export default class CoffretSet {
     // couvrir le cadre, quel que soit le décentrement de l'objectif
     // sol prolongé jusque sous la caméra : un produit bas (fleur de sel) la
     // met loin en hauteurs de produit, et on voyait le bord du sol
+    // sol arrêté au pied du mur : pendant le fondu, mur et sol sont
+    // translucides, et la partie du sol cachée derrière le mur se voyait au
+    // travers (bande plus sombre sous l'horizon, à l'ouverture comme à la
+    // fermeture de la fiche)
     const size = LAYOUT.size * H;
     const near = Math.max(3 * H, center.distanceTo(camera.position) + H);
-    this.floor.position.set(0, -H, near - size / 2);
-    this.floor.scale.set(size, size, 1);
-    this.wall.position.set(0, -H + size / 2, -LAYOUT.wall * H);
+    const back = -LAYOUT.wall * H;
+    this.floor.position.set(0, -H, (near + back) / 2);
+    this.floor.scale.set(size, near - back, 1);
+    this.wall.position.set(0, -H + size / 2, back);
     this.wall.scale.set(size, size, 1);
     [this.wall, this.floor].forEach((m) => (m.material.opacity = visibility));
 
