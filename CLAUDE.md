@@ -305,7 +305,11 @@ des mêmes images) : chacune placée comme dans la maquette (ancienne en
 5 %) et recadrée au cadre de 2110 × 1107, puis déclinée en 2110 et 1440
 (`src/assets/images/marais-{avant,apres}-{1440,2110}.jpg`, `magick … -strip
 -interlace JPEG -quality 80`). Les deux horizons tombent au même endroit du
-cadre (à 5 px près, recalage SIFT).
+cadre (à 5 px près, recalage SIFT). Photo 1988 remplacée depuis par une
+version retouchée reçue le 2026-12-01
+(`40-ans-coffret/Image_20261201_173838_643.png`, 1732 × 908, déjà au
+cadrage du cadre : recalée par SIFT, × 1,2206, puis mêmes exports) ;
+agrandie, elle est un peu moins fine en 2110.
 
 ### Mise en ligne
 
