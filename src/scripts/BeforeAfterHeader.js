@@ -8,7 +8,8 @@
  *
  * La bascule, ici, n'est pas un rechargement AJAX : l'image « après » se
  * révèle en cercle depuis le bouton cliqué (clip-path), et l'année défile
- * de 1988 à 2028.
+ * de 1988 à 2028. Un clic n'importe où ailleurs dans le bandeau passe à
+ * l'autre année, le cercle partant alors du point cliqué.
  */
 const IMAGE_COURSE = 60;
 const TEXT_COURSE = -140;
@@ -34,17 +35,35 @@ export default class BeforeAfterHeader {
     this.buttons.forEach((button) => {
       button.addEventListener('click', () => this.setState(button));
     });
+    this.container.addEventListener('click', (event) => this.onContainerClick(event));
 
     this.initParallax();
   }
 
   /* ---------- Bascule avant / après ---------- */
 
-  setState(button) {
+  /**
+   * Clic dans le bandeau, hors boutons et liens : bascule vers l'autre
+   * année. Ignoré si le clic termine une sélection de texte.
+   */
+  onContainerClick(event) {
+    if (event.target.closest('button, a')) return;
+    if (window.getSelection()?.toString()) return;
+
+    const other = this.buttons.find((b) => b.dataset.state !== this.container.dataset.state);
+    if (other) this.setState(other, { x: event.clientX, y: event.clientY });
+  }
+
+  /**
+   * @param {HTMLElement} button bouton de l'état visé
+   * @param {{x: number, y: number}} [point] origine du cercle (coordonnées
+   *   de la fenêtre) ; par défaut, le centre du bouton.
+   */
+  setState(button, point) {
     const state = button.dataset.state;
     if (state === this.container.dataset.state) return;
 
-    this.setRevealOrigin(button);
+    this.setRevealOrigin(point ?? this.centerOf(button));
     this.buttons.forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
     this.container.dataset.state = state;
 
@@ -52,15 +71,19 @@ export default class BeforeAfterHeader {
     this.animateYear(Number(button.dataset.year));
   }
 
+  centerOf(element) {
+    const rect = element.getBoundingClientRect();
+    return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+  }
+
   /**
-   * Le cercle de révélation part du centre du bouton cliqué, exprimé dans
-   * le repère du plan image (qui est décalé par la parallaxe).
+   * Le cercle de révélation part du point donné (centre du bouton ou point
+   * cliqué), exprimé dans le repère du plan image (décalé par la parallaxe).
    */
-  setRevealOrigin(button) {
+  setRevealOrigin(point) {
     const planeRect = this.image.getBoundingClientRect();
-    const buttonRect = button.getBoundingClientRect();
-    const x = buttonRect.left + buttonRect.width / 2 - planeRect.left;
-    const y = buttonRect.top + buttonRect.height / 2 - planeRect.top;
+    const x = point.x - planeRect.left;
+    const y = point.y - planeRect.top;
     this.container.style.setProperty('--reveal-x', `${Math.round(x)}px`);
     this.container.style.setProperty('--reveal-y', `${Math.round(y)}px`);
   }

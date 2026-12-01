@@ -7,6 +7,8 @@
   aspect-ratio: 1280 / 720;
   background-color: $color-black;
   color: $color-white;
+  // Tout le bandeau bascule d'une année à l'autre au clic (BeforeAfterHeader.js).
+  cursor: pointer;
   // Contexte d'empilement propre : le contenu du bandeau (z-index 2) ne doit
   // pas passer devant le header, lui aussi en z-index 2.
   isolation: isolate;

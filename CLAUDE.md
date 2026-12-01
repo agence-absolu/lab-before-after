@@ -36,7 +36,7 @@ passe par Open-Meteo au lieu de `/ajax/html/guerandais_temperature`.
 
 - `index.html` : header (Header + SubHeader) et bandeau `BeforeAfterHeader` ;
   chaque état est décrit par les `data-*` de son bouton (année, légende) ;
-- `src/scripts/BeforeAfterHeader.js` : bascule, compteur d'année, parallaxe ;
+- `src/scripts/BeforeAfterHeader.js` : bascule (boutons, ou clic n'importe où dans le bandeau : autre année, cercle depuis le point cliqué), compteur d'année, parallaxe ;
 - `src/scripts/Header.js` : burger, SubHeader au scroll, température ;
 - `src/scripts/CoffretReveal.js` + `_coffret-reveal.scss` : seconde section,
   sous le bandeau — le jeu « 40 ans de sel à gagner », d'après le visuel du
