@@ -151,7 +151,7 @@ passe par Open-Meteo au lieu de `/ajax/html/guerandais_temperature`.
   (`src/assets/models/piment-charles.glb`). Côté JS : piment entier passé
   par `chiliNode` (positions quantifiées converties en flottants avant
   transformation, sinon tiges étirées en baguettes), calé sur le volume de
-  corps de celui d'Espelette (tige exclue : `bulk`) × `CHARLES` (1,35 : droit
+  corps de celui d'Espelette (tige exclue : `bulk`) × `CHARLES` (1,2 : droit
   et fin, il paraissait bien plus petit à volume égal), rondelles à la même échelle (`DISC`, tournent dans leur
   plan sans rouler sur elles-mêmes ; disque physique jusqu'à leur point bas
   réel, bascule et biais compris, `reach`, sinon elles s'enfoncent). La grappe (500 000 faces) n'est pas

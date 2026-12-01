@@ -47,7 +47,7 @@ const DISC = (key) => key.startsWith('rondelle-');
 // Piment de Charles et ses rondelles : grossis d'autant par rapport au
 // piment d'Espelette (à volume de corps égal, droit et fin, il paraissait
 // bien plus petit).
-const CHARLES = 1.35;
+const CHARLES = 1.2;
 // Ses matières (moins « plastique ») : peau rouge profond, assez mate sous
 // un vernis cireux aux reflets petits et nets (clearcoat) ; chair et graines
 // crème, mates. Reflets de l'environnement atténués (envMapIntensity,
