@@ -52,7 +52,9 @@ passe par Open-Meteo au lieu de `/ajax/html/guerandais_temperature`.
   et 60 : Montserrat, plus large que Gotham, garde la largeur de la
   maquette. Le masque
   vient de celui du « 40 » de la maquette (tête de la paludière, clocher),
-  prolongé à plat sur la largeur. Sous 1100px, textes centrés ;
+  prolongé à plat sur la largeur. Sous 1100px, textes centrés, courses
+  allongées (600 unités) et « 40 » plafonné à 453 unités pour rester sous
+  la phrase de 2028 (vérifié en 768 × 1024, 1024 × 768 et 390 × 844) ;
 - `src/scripts/BeforeAfterHeader.js` : bascule (boutons, ou clic n'importe où dans le bandeau : autre année, cercle depuis le point cliqué), compteur d'année, parallaxe ;
 - `src/scripts/Header.js` : burger, SubHeader au scroll, température ;
 - `src/scripts/CoffretReveal.js` + `_coffret-reveal.scss` : seconde section,
@@ -88,6 +90,17 @@ passe par Open-Meteo au lieu de `/ajax/html/guerandais_temperature`.
   la description de la vanille est un texte de démo à valider. Le CTA mène à
   la page de la gamme sur leguerandais.fr : le site n'a pas de page par
   produit, ses nœuds produit redirigent.
+- **Loader et qualité adaptée** du coffret, repris de `~/Sites/products-parade`
+  (commit 6e10993, même code) pour les PC modestes : loader (`is-ready`,
+  `CoffretReveal-loader`, au milieu de la colonne de droite) tant que la
+  scène n'est pas chargée et **préchauffée** (`warmUp` : shaders compilés
+  pour les deux jeux de lumières, décor des fiches caché ou visible,
+  textures et géométries envoyées à la carte graphique ; ingrédients et
+  tube ouvert préchauffés à leur arrivée, `warmUpExtras`,
+  `CoffretOpening.ready`) ; densité de pixels et cartes d'ombre qui
+  baissent par crans si la médiane du temps entre images dépasse 22 ms
+  (`QUALITY`, `adaptQuality`), un cran sans gain annulé ; `?qualite=n`
+  fige un niveau (0 à 3) ;
 - `src/scripts/CoffretIngredients.js` : ingrédients de la **fiche**, à la
   manière des piments de landing-texmex (`src/js/chilis.js`). Au pied du
   produit en grand, ils apparaissent en cascade (`INGREDIENTS_AT` dans
