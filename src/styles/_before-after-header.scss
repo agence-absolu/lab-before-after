@@ -123,6 +123,12 @@ $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
     --hide: #{u(330)};
     --rise: 0px;
     inset: 0;
+
+    // textes centrés : les phrases sont plus haut, la course plus longue
+    @include less-than(1100px) {
+      --hide: #{u(600)};
+    }
+
     mask: url("../assets/images/horizon.png") 0 calc(-1 * var(--rise)) / 100% 100% no-repeat;
     position: absolute;
     translate: 0 var(--rise);
@@ -131,7 +137,7 @@ $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
       --hide: #{u(340)};
 
       @include less-than(1100px) {
-        --hide: #{u(560)};
+        --hide: #{u(600)};
       }
     }
 
@@ -254,8 +260,10 @@ $ease-out: cubic-bezier(0.16, 1, 0.3, 1);
       width: 90vw;
     }
 
+    // haut des chiffres (0,607 em au-dessus de l'horizon) sous la phrase
+    // de 2028 : au plus 453 unités, ce qui le réduit en paysage
     &-forty {
-      font-size: min(#{u(687.461)}, 64vw);
+      font-size: min(#{u(453)}, 64vw);
       transform: translateX(-50%);
     }
 
