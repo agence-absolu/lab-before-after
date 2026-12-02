@@ -159,8 +159,11 @@ passe par Open-Meteo au lieu de `/ajax/html/guerandais_temperature`.
   « plastique » (`SKIN` : textures reprises du modèle ; piment entier à
   part, `BODY` : sa peau telle quelle faisait viande crue, rose et
   marbrée, d'où rouge profond modulé par le rouge de la texture à
-  contraste réduit, relief à moitié ; vernis léger aux
-  reflets nets, reflets d'environnement atténués ; chair mate). Le rose
+  contraste réduit, relief à pleine force ; vernis discret aux reflets
+  doux qui suit le relief, `clearcoatNormalMap` : sans lui, le vernis
+  gardait la normale lisse de la géométrie et ses reflets nets
+  recouvraient le relief ; peau satinée, reflets d'environnement
+  atténués ; chair mate). Le rose
   saumon venait des reflets blancs étalés sur la peau (et d'un `sheen`,
   retiré). Export de la collection active, scène active seule, couleurs de
   sommets actives (`export_vertex_color='ACTIVE'`), vers
