@@ -399,12 +399,16 @@ export default class CoffretReveal {
     // ingrédients de la fiche produit (modèles et moteur chargés à part)
     // (à l'échelle du produit le plus haut, quel que soit celui affiché)
     const ref = this.products.reduce((a, b) => (b.half > a.half ? b : a));
-    this.ingredients = new CoffretIngredients({ THREE, camera: this.camera, loader, reduce: this.reduce, ref, scene });
+    this.ingredients = new CoffretIngredients({ THREE, camera: this.camera, loader, reduce: this.reduce, ref, renderer, scene });
     // Créoles : essai d'ouverture du tube au clic, dans sa fiche
     const creoles = this.products.find((prod) => prod.key === 'creoles');
     this.opening = new CoffretOpening({ THREE, ingredients: this.ingredients, loader, prod: creoles, reduce: this.reduce, scene });
     // décor 3D des fiches, une couleur par produit
     this.set = new CoffretSet({ THREE, scene, sun });
+    // réglages de l'essai Tex-Mex et du décor (?debug, CoffretDebug.js)
+    if (new URLSearchParams(window.location.search).has('debug')) {
+      Promise.all([import('./CoffretDebug.js'), this.ingredients.ready]).then(([{ default: debug }]) => debug(this));
+    }
     this.tmp = {
       detailPos: new THREE.Vector3(),
       spin: new THREE.Quaternion(),

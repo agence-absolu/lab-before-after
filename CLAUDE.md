@@ -129,53 +129,52 @@ passe par Open-Meteo au lieu de `/ajax/html/guerandais_temperature`.
   voisin et à la fermeture. Répartition par produit : `INGREDIENTS` ; seul le
   piment d'Espelette en garde (retirés des légumes, herbes, vanille et
   indiennes : le décor de la fiche suffit), plus un **essai sur Tex-Mex** :
-  piments entiers et rondelles de Charles (motion designer de l'agence,
-  `blender/Piment.gltf`, export Cinema 4D sans matériaux). Repris dans
-  `blender/piment-charles.blend` (scène « Piment Charles », collection
-  Export Charles) : piment
-  entier tiré de son second envoi, ridé (`blender/Piment_2.gltf` ; corps
-  allégé à 12 000 faces, tige à 2 500 et réduite à 0,6 depuis le bout du
-  corps, elle était énorme), mis × 4,95
-  à la taille du premier pour garder les rondelles proportionnées (le
-  premier, lisse, reste dans la collection « Piment lisse (ancien) »,
-  exclue), 7 rondelles soudées, allégées
-  à 3 000 faces, faces vues de l'extérieur en rouge et faces enfermées
-  (intérieur, graines) en crème, axe tourné face à la caméra ; couleurs de
-  sommets (`Col`) : occlusion ambiante précalculée dans Cycles (chaque
-  rondelle seule, piment avec sa tige) et taches de bruit rouge profond /
-  orangé, multipliées par les matériaux. **Textures** de Charles
-  (`blender/textures-matieres-piment`) : son atlas (`Piment.jpg`, relief
-  `texture_pbr_20250901_normal.png`) suit les UV de son premier envoi,
-  donc celles des rondelles (gardées à l'allègement, `UVMap`) ; pas celles
-  du piment ridé, remaillé, qui reçoit sa peau en motif répété
-  (`Seamless chili.jpg`, projection en boîte, relief tiré de sa
-  luminance). Les deux cuits (Cycles, émission et normales) dans une UV
-  commune `Bake` du corps et des 7 rondelles, corps agrandi au rangement :
-  `blender/textures/piment-bake-{color,normal}.png` (2K), branchées sur
-  `piment-peau` et `piment-interieur` (matériaux de cuisson
-  `bake-src-*` gardés dans le .blend). Attention : la cible de cuisson
-  de la scène était restée sur les couleurs de sommets (occlusion) ; la
-  remettre sur les images avant toute cuisson. Côté JS, matières moins
-  « plastique » (`SKIN` : textures reprises du modèle ; piment entier à
-  part, `BODY` : sa peau telle quelle faisait viande crue, rose et
-  marbrée, d'où rouge profond modulé par le rouge de la texture à
-  contraste réduit, relief à pleine force ; vernis discret aux reflets
-  doux qui suit le relief, `clearcoatNormalMap` : sans lui, le vernis
-  gardait la normale lisse de la géométrie et ses reflets nets
-  recouvraient le relief ; peau satinée, reflets d'environnement
-  atténués ; chair mate). Le rose
-  saumon venait des reflets blancs étalés sur la peau (et d'un `sheen`,
-  retiré). Export de la collection active, scène active seule, couleurs de
-  sommets actives (`export_vertex_color='ACTIVE'`), vers
-  `blender/piment-charles-raw.glb` puis `optimize` (`--texture-compress
-  webp --texture-size 1024`, environ 770 Ko ;
-  `src/assets/models/piment-charles.glb`). Côté JS : piment entier passé
-  par `chiliNode` (positions quantifiées converties en flottants avant
-  transformation, sinon tiges étirées en baguettes), calé sur le volume de
-  corps de celui d'Espelette (tige exclue : `bulk`) × `CHARLES` (1,2 : droit
-  et fin, il paraissait bien plus petit à volume égal), rondelles à la même échelle (`DISC`, tournent dans leur
-  plan sans rouler sur elles-mêmes ; disque physique jusqu'à leur point bas
-  réel, bascule et biais compris, `reach`, sinon elles s'enfoncent). La grappe (500 000 faces) n'est pas
+  piments entiers de Charles (motion designer de l'agence, export Cinema
+  4D sans matériaux), sans rondelles depuis le 2026-12-03. Piment **lisse**
+  de son premier envoi (`blender/Piment.gltf`) : repris dans
+  `blender/piment-charles.blend`, scène « Piment Charles », collection
+  « Export lisse » (vide `piment-lisse`, corps de 1 728 faces, tige
+  courbe à rotule) ; matières unies `lisse-peau` / `lisse-tige` (ses UV
+  sont celles de Cinema 4D : l'atlas `Piment.jpg` de Charles ne s'y
+  applique pas) ; couleurs de sommets (`Col`) : occlusion cuite dans
+  Cycles, corps et tige ensemble, ramenée à 30 % mini. Export de la
+  sélection, scène active seule (`use_active_scene`, sinon les autres
+  scènes suivent), couleurs de sommets actives
+  (`export_vertex_color='ACTIVE'`), vers `blender/piment-lisse-raw.glb`
+  puis `optimize` sans textures (environ 85 Ko ;
+  `src/assets/models/piment-lisse.glb`). L'essai précédent (piment ridé du
+  second envoi, rondelles, textures de Charles cuites) reste dans la
+  collection « Export Charles », exclue (cible de cuisson : remettre les
+  images si on recuit), et dans l'historique git (commit a4adecf). Côté
+  JS : piment passé par `chiliNode` (positions quantifiées converties en
+  flottants avant transformation, sinon tiges étirées en baguettes), calé
+  sur le volume de corps de celui d'Espelette (tige exclue : `bulk`),
+  grossi par le nœud (`TUNE.scale`) ; matières `CHARLES_SKIN` (peau rouge
+  profond, vernis discret). Direction artistique de Charles :
+  `40-ans-coffret/image (2).png` (salière d'Espelette dans un tas de
+  piments ; scène C4D et textures dans `40-ans-coffret/saliere`, `.c4d`
+  illisible sans Cinema 4D) : piments groupés au pied du produit
+  (`TUNE.spread`), surtout devant (`TUNE.front`, `TUNE.grow`) ; essayés
+  à la taille de l'image (× 2, plus de la moitié du tube), ramenés à × 1 ;
+  rangs de derrière resserrés pour rester devant le mur du décor
+  (`LAYOUT.wall`, à une demi-épaisseur d'ingrédient : `behind` dans
+  `layoutRows`) ; grain de la peau : relief de la toile cirée de sa scène
+  (`GSG_MC032_A033_WaxCanvasFabricRed_normal`, 1024 px,
+  `src/assets/textures/toile-ciree-normal.webp`, sur les UV du piment,
+  gardées à l'`optimize` par `--prune-attributes false` ; `GRAIN`, suivi
+  par le vernis ; une répétition, relief 0,8 : à 4 répétitions le tissage,
+  plus fin qu'un pixel, disparaissait ; à 0,5, rayures de tissu). Texture d'un pack Greyscalegorilla : licence à vérifier
+  avant de la pousser sur le dépôt public ; reflets d'un studio reconstitué d'après son
+  `Three_Softboxes_Studio1.exr` (grande boîte au-dessus, deux bandes en
+  contre-jour ; `STUDIO`, PMREM d'une pièce noire, tourné vers la caméra à
+  chaque image) : l'EXR n'est pas repris, licence inconnue (le reste du
+  dossier vient de packs Greyscalegorilla) et dépôt public. Sans studio,
+  l'environnement de la scène délavait la peau en rose saumon. Réglages de l'essai exportés pour le **debugger** (`?debug`
+  dans l'URL, `CoffretDebug.js`, lil-gui de three) : nombre, taille,
+  bascule, matières, physique (`TUNE`, `CHARLES_SKIN`, `PHYSICS`) et décor
+  des fiches (`BEAM`, `AMBIENT`, `SHADES`, `TONE`, `DIM` de
+  `CoffretSet.js`, lumière générale) ; « Copier les réglages » donne les
+  constantes à reporter dans le code. La grappe (500 000 faces) n'est pas
   reprise. Le piment d'Espelette est celui de landing-texmex
   (`src/assets/models/chili.glb`, « Chili Pepper » by jeremy, mêmes
   matériaux), substitué au modèle `piment` d'`ingredients.glb` au
@@ -226,7 +225,7 @@ passe par Open-Meteo au lieu de `/ajax/html/guerandais_temperature`.
   2027, nœud 623:927). Une couleur de mur par produit (`WALLS`, teinte de
   l'étiquette, sombre et saturée comme le rouge du slide) ; sol, rebond et
   ambiance en découlent (`SHADES`), fondu de couleur au passage d'une fiche
-  à sa voisine. Produit assombri sous le faisceau (`PRODUCT_TONE`, couleur
+  à sa voisine. Produit assombri sous le faisceau (`TONE.product`, couleur
   d'origine gardée sur le matériau), sauf la spirale des Créoles (`noTone`).
   Décor 3D construit dans le repère de la caméra autour
   du produit en grand, en hauteurs de produit : mur et sol en crépi

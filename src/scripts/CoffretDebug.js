@@ -1,0 +1,158 @@
+import GUI from 'three/addons/libs/lil-gui.module.min.js';
+import { GRAIN, PHYSICS, STUDIO, TUNE } from './CoffretIngredients.js';
+import { AMBIENT, BEAM, DIM, SHADES, TONE } from './CoffretSet.js';
+
+/**
+ * Debugger de l'essai Tex-Mex (?debug dans l'URL) : réglages des piments de
+ * Charles (nombre, taille, matières, physique) et du décor des fiches
+ * (faisceau, ambiance, lumière générale). Les valeurs modifiées s'appliquent
+ * à la volée ; « Copier les réglages » met dans le presse-papiers les
+ * constantes à recopier dans CoffretIngredients.js et CoffretSet.js.
+ *
+ * Panneau de développement : pas de traduction, pas d'accessibilité soignée.
+ */
+export default function debug(reveal) {
+  const { ingredients, set } = reveal;
+  const { materials } = ingredients;
+  const gui = new GUI({ title: 'Essai Tex-Mex' });
+  gui.domElement.style.zIndex = 10000;
+
+  // couleurs : le décor assombrit les matériaux à partir de leur couleur
+  // d'origine (CoffretSet.tone, gardée dans userData.baseColor) ; on change
+  // celle-ci et on force le recalcul de l'assombrissement
+  const retone = () => {
+    reveal.products.forEach((prod) => (prod.node.userData.tone = undefined));
+    Object.values(ingredients.models).forEach(({ node }) => (node.userData.tone = undefined));
+  };
+  const hex = (m) => `#${(m.userData.baseColor ?? m.color).getHexString()}`;
+  const colors = { skin: hex(materials.skin), stem: hex(materials.stem), wall: `#${set.walls.texmex.getHexString()}` };
+  const setColor = (m) => (v) => {
+    (m.userData.baseColor ?? m.color).set(v);
+    m.color.set(v);
+    retone();
+  };
+
+  // piments : nombre et taille rejouent l'apparition
+  const chilis = gui.addFolder('Piments');
+  chilis.add(TUNE, 'count', 1, 40, 1).name('nombre').onFinishChange(() => ingredients.replay());
+  chilis
+    .add(TUNE, 'scale', 0.5, 2.5, 0.05)
+    .name('taille')
+    .onFinishChange(() => {
+      ingredients.rescale();
+      ingredients.replay();
+    });
+  chilis.add(TUNE, 'spread', 0.1, 1, 0.01).name('étalement').onFinishChange(() => ingredients.replay());
+  chilis.add(TUNE, 'front', 0, 4, 0.05).name('poids des rangs de devant').onFinishChange(() => ingredients.replay());
+  chilis.add(TUNE, 'grow', 1, 3, 0.05).name('grossissement au premier plan');
+  chilis.add(TUNE, 'tilt', 0, 1.5, 0.01).name('bascule (rad)');
+  chilis.add({ replay: () => ingredients.replay() }, 'replay').name('Rejouer');
+
+  // matières (partagées par toutes les copies : effet immédiat)
+  const skin = gui.addFolder('Peau');
+  skin.addColor(colors, 'skin').name('couleur').onChange(setColor(materials.skin));
+  skin.add(materials.skin, 'roughness', 0, 1, 0.01).name('rugosité');
+  skin.add(materials.skin, 'clearcoat', 0, 1, 0.01).name('vernis');
+  skin.add(materials.skin, 'clearcoatRoughness', 0, 1, 0.01).name('rugosité du vernis');
+  skin.add(materials.skin, 'envMapIntensity', 0, 2, 0.01).name('reflets environnement');
+  skin.add(materials.skin, 'specularIntensity', 0, 1, 0.01).name('spéculaire');
+  skin.add(GRAIN, 'strength', 0, 2, 0.01).name('grain : relief').onChange(() => ingredients.regrain());
+  skin.add(GRAIN, 'repeat', 0.5, 20, 0.5).name('grain : répétitions').onChange(() => ingredients.regrain());
+  skin.add(materials.skin, 'sheen', 0, 1, 0.01).name('voile (sheen)');
+  skin.add(materials.skin, 'sheenRoughness', 0, 1, 0.01).name('rugosité du voile');
+  const occlusion = { on: materials.skin.vertexColors };
+  skin
+    .add(occlusion, 'on')
+    .name('occlusion (sommets)')
+    .onChange((v) => {
+      Object.values(materials).forEach((m) => {
+        m.vertexColors = v;
+        m.needsUpdate = true;
+      });
+    });
+  const studio = gui.addFolder('Studio (reflets des piments)');
+  studio.add(STUDIO, 'on').name('studio (sinon environnement de la scène)').onChange(() => ingredients.studio());
+  studio.add(STUDIO, 'top', 0, 10, 0.1).name('boîte du dessus').onFinishChange(() => ingredients.studio());
+  studio.add(STUDIO, 'rim', 0, 10, 0.1).name('bandes en contre-jour').onFinishChange(() => ingredients.studio());
+  studio.add(STUDIO, 'yaw', -Math.PI, Math.PI, 0.01).name('rotation (rad)');
+  const stem = gui.addFolder('Tige');
+  stem.addColor(colors, 'stem').name('couleur').onChange(setColor(materials.stem));
+  stem.add(materials.stem, 'roughness', 0, 1, 0.01).name('rugosité');
+  stem.add(materials.stem, 'clearcoat', 0, 1, 0.01).name('vernis');
+
+  // physique : gravité immédiate, le reste sur les corps en place aussi
+  const physics = gui.addFolder('Physique');
+  const bodies = (key, v) => ingredients.items.forEach(({ body }) => body && (body[key] = v));
+  physics
+    .add(PHYSICS, 'gravity', 0.2, 4, 0.05)
+    .name('gravité')
+    .onChange((v) => ingredients.engine && (ingredients.engine.gravity.y = v));
+  physics.add(PHYSICS, 'restitution', 0, 1, 0.01).name('rebond').onChange((v) => bodies('restitution', v));
+  physics.add(PHYSICS, 'friction', 0, 1, 0.01).name('frottement').onChange((v) => bodies('friction', v));
+  physics.add(PHYSICS, 'frictionAir', 0, 0.1, 0.001).name("frottement de l'air").onChange((v) => bodies('frictionAir', v));
+  physics.close();
+
+  // décor des fiches (CoffretSet) : lu à chaque image
+  const scene = gui.addFolder('Scène');
+  scene
+    .addColor(colors, 'wall')
+    .name('mur Tex-Mex')
+    .onChange((v) => set.walls.texmex.set(v));
+  scene.add(BEAM, 'intensity', 0, 40, 0.5).name('faisceau : intensité');
+  scene
+    .add(BEAM, 'angle', 0.2, 1.5, 0.01)
+    .name('faisceau : ouverture')
+    .onChange((v) => (set.beam.angle = v));
+  scene
+    .add(BEAM, 'penumbra', 0, 1, 0.01)
+    .name('faisceau : flou du bord')
+    .onChange((v) => (set.beam.penumbra = v));
+  ['x', 'y', 'z'].forEach((axis, i) => scene.add(BEAM.source, i, -8, 8, 0.1).name(`source ${axis}`));
+  ['x', 'y', 'z'].forEach((axis, i) => scene.add(BEAM.target, i, -8, 8, 0.1).name(`cible ${axis}`));
+  scene.add(AMBIENT, 'bounce', 0, 3, 0.05).name('rebond (sol)');
+  scene.add(AMBIENT, 'fill', 0, 2, 0.05).name('ambiance');
+  scene.add(SHADES, 'floor', 0.5, 2, 0.01).name('sol / mur');
+  scene.add(SHADES, 'bounce', 0, 1, 0.01).name('luminosité du rebond');
+  scene.add(SHADES, 'sky', 0, 1, 0.01).name("luminosité de l'ambiance");
+  scene.add(SHADES, 'ground', 0, 2, 0.01).name("sol de l'ambiance");
+  scene.add(TONE, 'product', 0.3, 1, 0.01).name('produit assombri').onChange(retone);
+  scene.add(set.base, 'sun', 0, 4, 0.05).name('soleil (hors décor)');
+  scene.add(set.base, 'environment', 0, 2, 0.01).name('environnement (hors décor)');
+  scene.add(DIM, 'sun', 0, 1, 0.01).name('soleil atténué de');
+  scene.add(DIM, 'environment', 0, 1, 0.01).name('environnement atténué de');
+  scene.close();
+
+  // réglages à recopier dans le code
+  const round = (v) => Math.round(v * 1000) / 1000;
+  const pick = (m, keys) => Object.fromEntries(keys.map((k) => [k, round(m[k])]));
+  const js = (o) => JSON.stringify(o).replace(/"([a-zA-Z]+)":/g, '$1: ').replace(/,/g, ', ').replace(/"(0x[0-9a-f]+)"/g, '$1');
+  const color = (m) => `0x${(m.userData.baseColor ?? m.color).getHexString()}`;
+  gui.add(
+    {
+      copy: () => {
+        const text = [
+          '// CoffretIngredients.js',
+          `export const TUNE = ${js(TUNE)};`,
+          `skin: ${js({ ...pick(materials.skin, ['clearcoat', 'clearcoatRoughness', 'envMapIntensity', 'roughness', 'sheen', 'sheenRoughness', 'specularIntensity']), color: color(materials.skin) })}`,
+          `stem: ${js({ ...pick(materials.stem, ['clearcoat', 'roughness']), color: color(materials.stem) })}`,
+          `occlusion : ${occlusion.on}`,
+          `export const STUDIO = ${js(STUDIO)};`,
+          `export const GRAIN = ${js(GRAIN)};`,
+          `export const PHYSICS = ${js(PHYSICS)};`,
+          '// CoffretSet.js',
+          `texmex: 0x${set.walls.texmex.getHexString()}`,
+          `export const SHADES = ${js(SHADES)};`,
+          `export const BEAM = ${js(BEAM)};`,
+          `export const AMBIENT = ${js(AMBIENT)};`,
+          `export const TONE = ${js(TONE)};`,
+          `export const DIM = ${js(DIM)};`,
+          '// CoffretReveal.js',
+          `sun: ${round(set.base.sun)}, environmentIntensity: ${round(set.base.environment)}`,
+        ].join('\n');
+        console.log(text);
+        navigator.clipboard?.writeText(text);
+      },
+    },
+    'copy',
+  ).name('Copier les réglages');
+}

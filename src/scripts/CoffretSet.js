@@ -31,21 +31,21 @@ const WALLS = {
 // 0xff2a1a, ciel 0xff8a80, sol de l'ambiance 0x5a0008) : sol un peu plus
 // clair que le mur, rebond et ciel saturés à la luminosité donnée, sol de
 // l'ambiance assombri.
-const SHADES = { bounce: 0.55, floor: 1.15, ground: 0.74, sky: 0.75 };
+export const SHADES = { bounce: 0.55, floor: 1.15, ground: 0.74, sky: 0.75 };
 // Mise en place, en hauteurs de produit : recul du mur derrière le produit,
 // étendue des plans.
-const LAYOUT = { size: 60, wall: 2.6 };
+export const LAYOUT = { size: 60, wall: 2.6 };
 // Faisceau : spot projeté à travers une bande diagonale (« cookie ») ; place
 // de la source et de sa cible, ouverture, intensités.
-const BEAM = { angle: 0.95, intensity: 14, penumbra: 0.15, source: [-2.4, 5.5, 2.5], target: [0.6, 0.6, -2.6] };
-const AMBIENT = { bounce: 0.7, fill: 0.25 };
+export const BEAM = { angle: 0.95, intensity: 14, penumbra: 0.15, source: [-2.4, 5.5, 2.5], target: [0.6, 0.6, -2.6] };
+export const AMBIENT = { bounce: 0.7, fill: 0.25 };
 // Le produit sous le faisceau : couleur ramenée à cette part (sinon
 // l'étiquette, claire, sature et rosit sous la lumière chaude).
-const PRODUCT_TONE = 0.72;
+export const TONE = { product: 0.72 };
 // Lumière générale de la scène (soleil, environnement) atténuée d'autant
 // quand le décor est là : sinon elle éclaire le mur uniformément et noie
 // le faisceau.
-const DIM = { environment: 0.75, sun: 0.85 };
+export const DIM = { environment: 0.75, sun: 0.85 };
 
 export default class CoffretSet {
   constructor({ THREE, scene, sun }) {
@@ -176,7 +176,7 @@ export default class CoffretSet {
   tone(node, visibility) {
     if (!node || visibility === node.userData.tone) return;
     node.userData.tone = visibility;
-    const k = 1 - (1 - PRODUCT_TONE) * visibility;
+    const k = 1 - (1 - TONE.product) * visibility;
     const walk = (o) => {
       if (o.userData.noTone) return;
       if (o.isMesh) {
