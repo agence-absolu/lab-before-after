@@ -145,11 +145,18 @@ passe par Open-Meteo au lieu de `/ajax/html/guerandais_temperature`.
   12 piments, place par rapport au tube en hauteurs de salière, cap
   (`heading`, rendu par `yaw` autour de la verticale, largeur physique
   raccourcie d'autant ; bascule `TUNE.tilt` réduite selon le cap, nulle
-  pointe vers la caméra, sinon il se dressait) et pente ; chacun prend le
-  rang le plus proche de sa profondeur où, vu au sol comme un segment
-  épais, il ne traverse ni le tube, ni le mur, ni les piments déjà posés
-  (`nearestRow`) ; décalage latéral grossi par la perspective du rang,
-  gardé dans la zone libre. Posé par le point le plus bas de son modèle
+  pointe vers la caméra, sinon il se dressait) et pente ; chacun prend la
+  place libre la plus proche de la sienne, en profondeur (rang) et au
+  besoin sur le côté (`off`), où, vu au sol comme un segment épais, il ne
+  traverse ni le tube, ni le mur, ni les piments déjà posés
+  (`nearestRow` : neuf rangs ne suffisent pas à ses douze piments, que
+  Charles empile en hauteur) ; testé à sa position réelle, décalage
+  latéral grossi par la perspective du rang et resserré dans la zone
+  libre (testé avant resserrement, ils se traversaient en fenêtre
+  étroite). Vérifié en mesurant les chevauchements des axes 3D des
+  piments dans la page : aucun en 1440 × 900, un contact de 4 % en
+  1180 × 800. Décrochés, deux piments de rangs différents peuvent encore
+  se croiser (les rangs ne se heurtent pas). Posé par le point le plus bas de son modèle
   dans sa pose (`bottom` ; la boîte englobante, tige recourbée comprise,
   le faisait léviter) ; rectangle physique de son épaisseur réelle couché
   à plat (aminci pour une pose en pente, il retombait et s'enfonçait une

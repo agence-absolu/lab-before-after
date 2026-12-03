@@ -422,31 +422,43 @@ export default class CoffretIngredients {
     });
   }
 
-  /* Disposition de Charles : rang dont la profondeur (m, vers la caméra)
-     est la plus proche de celle de sa scène, parmi ceux où il ne traverse
-     ni le tube, ni le mur, ni les piments déjà posés. Au sol, chaque piment est un
-     segment (centre, cap, longueur) épais de thick ; le tube, un disque de
-     rayon radius (m). */
-  nearestRow(item, { depth, length, radius, thick, wall, x }) {
+  /* Disposition de Charles : place libre la plus proche de celle de sa
+     scène, en profondeur (rangs) et, s'il le faut, sur le côté (décalage
+     off, m) : là où il ne traverse ni le tube, ni le mur, ni les piments
+     déjà posés. Au sol, chaque piment est un segment (centre, cap,
+     longueur) épais de thick ; le tube, un disque de rayon radius (m).
+     xAt(row, off) : position latérale réelle (m) sur ce rang, resserrée
+     dans la zone libre. Sans place libre, la moins encombrée. */
+  nearestRow(item, { depth, length, radius, thick, tube, wall, xAt }) {
     const dir = { x: Math.cos(item.spot.heading), z: Math.sin(item.spot.heading) };
     const seg = (cx, cz, d, l) => [
       { x: cx - (d.x * l) / 2, z: cz - (d.z * l) / 2 },
       { x: cx + (d.x * l) / 2, z: cz + (d.z * l) / 2 },
     ];
-    const free = (row) => {
-      const mine = seg(x, this.rows[row].depth, dir, length);
-      if (pointToSegment({ x: 0, z: 0 }, mine) < radius + thick / 2) return false;
+    // encombrement d'une place : 0 si libre, sinon chevauchement cumulé
+    const clash = (row, off) => {
+      const mine = seg(xAt(row, off), this.rows[row].depth, dir, length);
+      let sum = Math.max(0, radius + thick / 2 - pointToSegment({ x: 0, z: 0 }, mine)) * 4;
       // mur du fond (profondeur wall, négative)
-      if (Math.min(mine[0].z, mine[1].z) < wall + thick / 2) return false;
-      return this.items.every((other) => {
-        if (other === item || !other.spot || other.depth == null || !other.floor) return true;
-        return segmentToSegment(mine, seg(other.floor.x, this.rows[other.depth].depth, other.floor.dir, other.floor.length)) > thick;
+      sum += Math.max(0, wall + thick / 2 - Math.min(mine[0].z, mine[1].z)) * 4;
+      this.items.forEach((other) => {
+        if (other === item || !other.spot || other.depth == null || !other.floor) return;
+        sum += Math.max(0, thick - segmentToSegment(mine, seg(other.floor.x, this.rows[other.depth].depth, other.floor.dir, other.floor.length)));
       });
+      return sum;
     };
-    const rows = [...ROWS].sort((a, b) => Math.abs(this.rows[a].depth - depth) - Math.abs(this.rows[b].depth - depth));
-    const row = rows.find(free) ?? rows.find((r) => pointToSegment({ x: 0, z: 0 }, seg(x, this.rows[r].depth, dir, length)) >= radius + thick / 2) ?? rows[0];
-    item.floor = { dir, length, x };
-    return row;
+    let best = null;
+    ROWS.forEach((row) => {
+      for (let k = 0; k <= 16; k++) {
+        const off = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.1 * tube;
+        const cost = Math.abs(this.rows[row].depth - depth) + Math.abs(off);
+        const c = clash(row, off);
+        if (!best || (c === 0 && (best.c > 0 || cost < best.cost)) || (best.c > 0 && c < best.c)) best = { c, cost, off, row };
+      }
+    });
+    item.off = best.off;
+    item.floor = { dir, length, x: xAt(best.row, best.off) };
+    return best.row;
   }
 
   /* Effacement rapide (fiche fermée, ou voisin affiché). */
@@ -769,16 +781,22 @@ export default class CoffretIngredients {
         // décalage latéral grossi par la perspective de ce rang, gardé
         // dans la zone libre
         const tube = 2 * prod.half * fit;
+        const room = { left: base.x - MARGIN.left, right: free - shade(frame) - MARGIN.right - base.x };
+        // décalage à l'écran (px) sur un rang, gardé dans la zone libre ;
+        // et sa position latérale réelle (m), celle que teste nearestRow
+        // (resserrés en fenêtre étroite, ils se traversaient)
+        const dxAt = (row, off = item.off ?? 0) =>
+          gsap.utils.clamp(-room.left, room.right, ((item.spot.x * tube + off) / perPixel) * this.rows[row].grow);
         item.depth ??= this.nearestRow(item, {
           depth: item.spot.z * tube,
           length: item.size.x * scale,
           radius: prod.halfWidth * fit,
-          thick: Math.max(item.size.y, item.size.z) * scale * 0.8,
+          thick: Math.max(item.size.y, item.size.z) * scale * 0.9,
           wall: -LAYOUT.wall * prod.half * fit,
-          x: item.spot.x * tube,
+          tube,
+          xAt: (row, off) => (dxAt(row, off) * perPixel) / this.rows[row].grow,
         });
-        const room = { left: base.x - MARGIN.left, right: free - shade(frame) - MARGIN.right - base.x };
-        dx = gsap.utils.clamp(-room.left, room.right, ((item.spot.x * tube) / perPixel) * this.rows[item.depth].grow);
+        dx = dxAt(item.depth);
       }
       item.dx = dx;
       item.depth ??= this.rowOf(item, dx, hw, px);
