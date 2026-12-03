@@ -14,7 +14,9 @@ import { AMBIENT, BEAM, DIM, SHADES, TONE } from './CoffretSet.js';
 export default function debug(reveal) {
   const { ingredients, set } = reveal;
   const { materials } = ingredients;
+  // scène accessible depuis la console (window.coffret), pour mesurer
   const gui = new GUI({ title: 'Essai Tex-Mex' });
+  window.coffret = reveal;
   gui.domElement.style.zIndex = 10000;
 
   // couleurs : le décor assombrit les matériaux à partir de leur couleur
@@ -34,16 +36,17 @@ export default function debug(reveal) {
 
   // piments : nombre et taille rejouent l'apparition
   const chilis = gui.addFolder('Piments');
-  chilis.add(TUNE, 'count', 1, 40, 1).name('nombre').onFinishChange(() => ingredients.replay());
+  chilis.add(TUNE, 'charles').name('disposition de Charles').onChange(() => ingredients.replay());
+  chilis.add(TUNE, 'count', 1, 40, 1).name('nombre (au hasard)').onFinishChange(() => ingredients.replay());
   chilis
-    .add(TUNE, 'scale', 0.5, 2.5, 0.05)
-    .name('taille')
+    .add(TUNE, 'body', 0.1, 1.2, 0.01)
+    .name('corps / hauteur du tube')
     .onFinishChange(() => {
       ingredients.rescale();
       ingredients.replay();
     });
-  chilis.add(TUNE, 'spread', 0.1, 1, 0.01).name('étalement').onFinishChange(() => ingredients.replay());
-  chilis.add(TUNE, 'front', 0, 4, 0.05).name('poids des rangs de devant').onFinishChange(() => ingredients.replay());
+  chilis.add(TUNE, 'spread', 0.1, 1, 0.01).name('étalement (au hasard)').onFinishChange(() => ingredients.replay());
+  chilis.add(TUNE, 'front', 0, 4, 0.05).name('rangs de devant (au hasard)').onFinishChange(() => ingredients.replay());
   chilis.add(TUNE, 'grow', 1, 3, 0.05).name('grossissement au premier plan');
   chilis.add(TUNE, 'tilt', 0, 1.5, 0.01).name('bascule (rad)');
   chilis.add({ replay: () => ingredients.replay() }, 'replay').name('Rejouer');

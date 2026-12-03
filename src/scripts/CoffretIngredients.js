@@ -5,10 +5,11 @@ import modelUrl from '../assets/models/ingredients.glb?url';
 // Piment : celui de landing-texmex (« Chili Pepper » by jeremy, Poly Pizza,
 // CC BY), à la place de celui d'ingredients.glb ; ses matériaux aussi.
 import chiliUrl from '../assets/models/chili.glb?url';
-// Essai sur Tex-Mex : piment lisse de Charles (motion design de l'agence,
-// premier envoi), modélisé dans Cinema 4D ; occlusion cuite dans Blender en
-// couleurs de sommets : voir CLAUDE.md. Réglages au debugger (?debug).
-import pimentLisseUrl from '../assets/models/piment-lisse.glb?url';
+// Essai sur Tex-Mex : piment ridé de Charles (motion design de l'agence,
+// second envoi, celui de sa scène C4D), modélisé dans Cinema 4D ; allégé
+// et occlusion cuite dans Blender en couleurs de sommets : voir CLAUDE.md.
+// Réglages au debugger (?debug).
+import pimentUrl from '../assets/models/piment-ride.glb?url';
 // Grain de sa peau : relief de la toile cirée de la scène C4D de Charles
 // (GSG_MC032_A033_WaxCanvasFabricRed_normal, réduite à 1024 px).
 import grainUrl from '../assets/textures/toile-ciree-normal.webp?url';
@@ -40,19 +41,39 @@ import { LAYOUT } from './CoffretSet.js';
 // { coriandre: 24, curcuma: 24, oignon: 24, romarin: 24 }.
 const INGREDIENTS = {
   piment: { piment: 24 },
-  // essai : piments entiers de Charles (nombre : TUNE.count)
+  // essai : piments entiers de Charles (nombre : TUNE.count, ou ceux de
+  // sa scène avec TUNE.charles)
   texmex: { 'piment-charles': 'count' },
 };
 // Piment de Charles : réglages de l'essai, modifiables au debugger (?debug,
 // voir CoffretDebug.js), qui en affiche la valeur à recopier ici.
-// scale : grossissement par rapport au piment d'Espelette, à volume de corps
-// égal (droit et fin, il paraissait bien plus petit) ; tilt : bascule vers
-// l'écran (rad). D'après l'image de Charles (salière d'Espelette dans un
-// tas de piments), ils sont gros (plus de la moitié de la hauteur du tube),
+// body : longueur du corps (tige exclue) rapportée à la hauteur du tube,
+// au rang du produit (0,51 dans la scène C4D de Charles) ; tilt : bascule
+// vers l'écran (rad) ; grow : grossissement par la perspective plafonné
+// (GROW pour les autres ingrédients). charles : disposition de sa scène
+// (CHARLES_LAYOUT, 12 piments) ; sinon tirage au sort de count piments,
 // groupés au pied du produit (spread : part de la largeur disponible) et
-// plutôt devant (front : poids des rangs de devant ; grow : grossissement
-// par la perspective plafonné, GROW pour les autres ingrédients).
-export const TUNE = { count: 14, front: 1.8, grow: 1.35, scale: 1, spread: 0.5, tilt: 0.35 };
+// plutôt devant (front : poids des rangs de devant).
+export const TUNE = { body: 0.51, charles: true, count: 14, front: 1.8, grow: 1.35, spread: 0.5, tilt: 0.35 };
+// Disposition de la scène C4D de Charles (saliere/SALIERE.c4d, exportée en
+// glTF) : centre de chaque piment par rapport à l'axe du tube, en hauteurs
+// de salière (x vers la droite, z vers la caméra), et direction de la
+// pointe (heading, rad : 0 vers la droite, π/2 vers la caméra ; pitch :
+// vers le haut). Couchés sur le sol, sauf quelques-uns posés sur d'autres.
+const CHARLES_LAYOUT = [
+  { heading: 0.24, pitch: -0.11, x: -0.73, z: -0.77 },
+  { heading: -2.81, pitch: 0.04, x: 0.94, z: -0.58 },
+  { heading: -0.85, pitch: -0.12, x: -1.2, z: -0.48 },
+  { heading: -3.04, pitch: 0.01, x: -0.1, z: -0.27 },
+  { heading: -1.31, pitch: -0.07, x: 0.35, z: 0.17 },
+  { heading: -2.72, pitch: -0.22, x: -0.33, z: 0.25 },
+  { heading: -2.05, pitch: -0.9, x: 1.34, z: 0.36 },
+  { heading: 1.49, pitch: 0.02, x: 1.51, z: 0.52 },
+  { heading: 1.56, pitch: -0.21, x: 0.38, z: 0.52 },
+  { heading: 0.25, pitch: 0.16, x: -0.71, z: 0.55 },
+  { heading: 0.55, pitch: -0.1, x: 0.82, z: 0.86 },
+  { heading: 2.4, pitch: -0.14, x: -0.3, z: 1.11 },
+];
 // Grain de la peau (toile cirée) : répétitions sur les UV du piment,
 // force du relief (léger), suivi par le vernis.
 export const GRAIN = { repeat: 1, strength: 0.8 };
@@ -137,7 +158,17 @@ const SHOCK = { max: 20, reach: 16, reachMax: 700, speed: 0.7 };
 // Bascule vers l'écran (rad) : on voit un peu le dessus, comme posés au sol.
 const TILT = { flat: 1.05, long: 0.35, round: 0.45 };
 const CHARLES = 'piment-charles';
-const tiltOf = (item) => (item.flat ? TILT.flat : item.key === CHARLES ? TUNE.tilt : item.long ? TILT.long : TILT.round);
+// piment de Charles : bascule pleine de profil, nulle pointe vers la caméra
+// (basculé, il se dressait au-dessus du sol)
+// Piment de Charles décroché : rotation dans le plan de l'écran plafonnée
+// (rad). Il se dressait en heurtant les autres, et son rectangle physique,
+// debout, ne correspond plus à sa forme (pointe vers la caméra) : il
+// s'enfonçait dans le sol. Réduite pointe vers la caméra (son rectangle
+// ne suit plus sa forme dès qu'il penche).
+const LEAN = 0.6;
+const leanOf = (item) => Math.max(0.1, LEAN * Math.abs(Math.cos(item.yaw ?? 0)));
+const tiltOf = (item) =>
+  item.flat ? TILT.flat : item.key === CHARLES ? TUNE.tilt * Math.abs(Math.cos(item.yaw ?? 0)) : item.long ? TILT.long : TILT.round;
 
 const STEP = 1000 / 60; // pas fixe du moteur physique (ms)
 
@@ -170,7 +201,7 @@ export default class CoffretIngredients {
     this.ready = Promise.all([
       loader.loadAsync(modelUrl),
       loader.loadAsync(chiliUrl),
-      loader.loadAsync(pimentLisseUrl),
+      loader.loadAsync(pimentUrl),
       import('matter-js'),
       new THREE.TextureLoader().loadAsync(grainUrl),
     ]).then(([gltf, chili, charles, Matter, grain]) => {
@@ -188,9 +219,8 @@ export default class CoffretIngredients {
       // piment de landing-texmex, à sa taille relative (couché le long de X)
       const node = chiliNode(THREE, chili.scene, CHILI);
       this.models.piment = { node, size: sizeOf(node) };
-      // piment de Charles : volume de corps (tige exclue) de celui
-      // d'Espelette, × TUNE.scale (grossissement porté par le nœud, pour
-      // que le debugger le change sans reconstruire)
+      // piment de Charles : taille rapportée au tube (TUNE.body), portée
+      // par le nœud pour que le debugger la change sans reconstruire
       this.materials = Object.fromEntries(
         Object.entries(CHARLES_SKIN).map(([k, v]) => [k, new THREE.MeshPhysicalMaterial({ metalness: 0, vertexColors: true, ...v })]),
       );
@@ -199,7 +229,7 @@ export default class CoffretIngredients {
       grain.repeat.setScalar(GRAIN.repeat);
       Object.assign(this.materials.skin, { clearcoatNormalMap: grain, normalMap: grain });
       this.regrain();
-      const whole = chiliNode(THREE, charles.scene.getObjectByName('piment-lisse'), CHILI, node.userData.bulk, this.materials);
+      const whole = chiliNode(THREE, charles.scene.getObjectByName('piment'), 1, null, this.materials);
       this.models[CHARLES] = { node: whole, size: null };
       this.rescale();
       this.studio();
@@ -214,11 +244,16 @@ export default class CoffretIngredients {
     skin.clearcoatNormalScale.setScalar(GRAIN.strength);
   }
 
-  /* Taille du piment de Charles (TUNE.scale), et son encombrement. */
+  /* Taille du piment de Charles, et son encombrement : corps de TUNE.body
+     fois la hauteur du tube au rang du produit. Le tube remplit la hauteur
+     du cadre (2 × frame.half), un ingrédient y est à l'échelle
+     frame.half / ref.half × SIZE (voir update) : longueur de modèle
+     voulue, body × 2 × ref.half / SIZE. */
   rescale() {
     const model = this.models[CHARLES];
-    model.node.scale.setScalar(TUNE.scale);
+    model.node.scale.setScalar((TUNE.body * 2 * this.ref.half) / SIZE / model.node.userData.bodyLength);
     model.size = new this.THREE.Box3().setFromObject(model.node).getSize(new this.THREE.Vector3());
+    model.points = null;
   }
 
   /* Studio (STUDIO) : boîtes à lumière autour d'une pièce noire, cuites
@@ -276,8 +311,9 @@ export default class CoffretIngredients {
     const rnd = seeded(prod.i + 1);
     // types en alternance (ordre des types tiré au sort), pour que les mêmes
     // ne se regroupent pas
+    const charles = TUNE.charles && list[CHARLES];
     const types = Object.entries(list)
-      .map(([key, n]) => [key, typeof n === 'string' ? TUNE[n] : n])
+      .map(([key, n]) => [key, key === CHARLES && charles ? CHARLES_LAYOUT.length : typeof n === 'string' ? TUNE[n] : n])
       .sort(() => rnd() - 0.5);
     const keys = [];
     for (let k = 0; keys.length < types.reduce((sum, [, n]) => sum + n, 0); k++) {
@@ -285,7 +321,7 @@ export default class CoffretIngredients {
     }
     this.items = keys
       .filter((key) => this.models[key])
-      .map((key) => {
+      .map((key, i) => {
         const long = LONG.has(key);
         const flat = FLAT.has(key);
         const mesh = this.models[key].node.clone();
@@ -303,12 +339,25 @@ export default class CoffretIngredients {
         // (plats : endroit ou envers, jamais par la tranche)
         const roll = flat ? (rnd() < 0.5 ? 0 : Math.PI) + (rnd() - 0.5) * 0.5 : rnd() * Math.PI * 2;
         mesh.quaternion.setFromAxisAngle(long ? this.axes.x : this.axes.y, roll);
+        // disposition de Charles : place, cap (pointe vers la caméra ou
+        // non : yaw, autour de la verticale) et pente dans le plan
+        const spot = key === CHARLES && charles ? CHARLES_LAYOUT[keys.slice(0, i).filter((k) => k === CHARLES).length] : null;
+        const yaw = spot ? -spot.heading : 0;
+        const angle = spot
+          ? // pente à l'écran, pointe à gauche ou à droite (pas atan2 : une
+            // pointe à gauche donnait un demi-tour)
+            gsap.utils.clamp(-0.3, 0.3, Math.atan(Math.tan(spot.pitch) / Math.max(0.05, Math.abs(Math.cos(spot.heading)))) * Math.sign(Math.cos(spot.heading) || 1))
+          : long
+            ? (rnd() < 0.5 ? 0 : Math.PI) + (rnd() - 0.5) * 0.5
+            : (rnd() - 0.5) * 0.4;
         return {
           a: 0,
-          angle: long ? (rnd() < 0.5 ? 0 : Math.PI) + (rnd() - 0.5) * 0.5 : (rnd() - 0.5) * 0.4,
+          angle,
           body: null,
           group,
           key,
+          spot,
+          yaw,
           flat,
           long,
           mesh,
@@ -359,6 +408,45 @@ export default class CoffretIngredients {
     const weight = (row) => WEIGHTS[row] * (item.key === CHARLES && row > 0 ? TUNE.front : 1);
     let pick = item.r * rows.reduce((sum, row) => sum + weight(row), 0);
     return rows.find((row) => (pick -= weight(row)) < 0) ?? rows.at(-1);
+  }
+
+  /* Piments de Charles décrochés : rotation plafonnée (LEAN). */
+  lean() {
+    const { Body } = this.Matter;
+    this.items.forEach((item) => {
+      const { body, key } = item;
+      const lean = key === CHARLES && leanOf(item);
+      if (!lean || !body || body.isStatic || Math.abs(body.angle) <= lean) return;
+      Body.setAngle(body, Math.sign(body.angle) * lean);
+      Body.setAngularVelocity(body, 0);
+    });
+  }
+
+  /* Disposition de Charles : rang dont la profondeur (m, vers la caméra)
+     est la plus proche de celle de sa scène, parmi ceux où il ne traverse
+     ni le tube, ni le mur, ni les piments déjà posés. Au sol, chaque piment est un
+     segment (centre, cap, longueur) épais de thick ; le tube, un disque de
+     rayon radius (m). */
+  nearestRow(item, { depth, length, radius, thick, wall, x }) {
+    const dir = { x: Math.cos(item.spot.heading), z: Math.sin(item.spot.heading) };
+    const seg = (cx, cz, d, l) => [
+      { x: cx - (d.x * l) / 2, z: cz - (d.z * l) / 2 },
+      { x: cx + (d.x * l) / 2, z: cz + (d.z * l) / 2 },
+    ];
+    const free = (row) => {
+      const mine = seg(x, this.rows[row].depth, dir, length);
+      if (pointToSegment({ x: 0, z: 0 }, mine) < radius + thick / 2) return false;
+      // mur du fond (profondeur wall, négative)
+      if (Math.min(mine[0].z, mine[1].z) < wall + thick / 2) return false;
+      return this.items.every((other) => {
+        if (other === item || !other.spot || other.depth == null || !other.floor) return true;
+        return segmentToSegment(mine, seg(other.floor.x, this.rows[other.depth].depth, other.floor.dir, other.floor.length)) > thick;
+      });
+    };
+    const rows = [...ROWS].sort((a, b) => Math.abs(this.rows[a].depth - depth) - Math.abs(this.rows[b].depth - depth));
+    const row = rows.find(free) ?? rows.find((r) => pointToSegment({ x: 0, z: 0 }, seg(x, this.rows[r].depth, dir, length)) >= radius + thick / 2) ?? rows[0];
+    item.floor = { dir, length, x };
+    return row;
   }
 
   /* Effacement rapide (fiche fermée, ou voisin affiché). */
@@ -459,7 +547,7 @@ export default class CoffretIngredients {
       // du rang du produit
       const grow = dist / (dist - depth);
       const shrink = Math.min(1, (items.some((item) => item.key === CHARLES) ? TUNE.grow : GROW) / grow);
-      rows[row] = { depth, px: px * grow * shrink, shrink, y: screenY(depth) };
+      rows[row] = { depth, grow, px: px * grow * shrink, shrink, y: screenY(depth) };
     });
     return rows;
   }
@@ -493,12 +581,57 @@ export default class CoffretIngredients {
   /* Forme physique (px) : rectangle arrondi pour les longs, disque pour les
      ronds ; et sa demi-hauteur au repos, pour la poser sur son sol. */
   shape(item, px) {
-    const w = item.size.x * px * 0.95;
-    const h = (item.long ? Math.max(item.size.y, item.size.z) : item.size.y) * px * 0.9;
+    // de biais (yaw : pointe vers la caméra), longueur raccourcie à l'écran
+    const c = Math.abs(Math.cos(item.yaw ?? 0));
+    const w = (item.size.x * c + item.size.z * (1 - c)) * px * 0.95;
+    let h = (item.long ? Math.max(item.size.y, item.size.z) : item.size.y) * 0.9 * px;
     const r = ((w + h) / 4) * 0.95;
     const a = item.angle;
-    const rest = item.long ? Math.abs((w / 2) * Math.sin(a)) + Math.abs((h / 2) * Math.cos(a)) : r;
+    let rest = item.long ? Math.abs((w / 2) * Math.sin(a)) + Math.abs((h / 2) * Math.cos(a)) : r;
+    if (item.key === CHARLES) {
+      // piment de Charles : rectangle physique de son épaisseur réelle
+      // couché à plat (point le plus bas du modèle dans sa pose : la boîte
+      // englobante, tige recourbée comprise, le faisait léviter ; aminci,
+      // il s'enfonçait une fois décroché) ; posé par son point le plus bas
+      // (en pente, le coin du rectangle mord le sol : le moteur le
+      // repousse au décrochage, sans enfoncement)
+      h = 2 * this.bottom(item, 0) * px;
+      rest = this.bottom(item, a) * px;
+    }
     return { h, r, rest, w };
+  }
+
+  /* Piment de Charles au repos : distance (unités du modèle) de son centre
+     à son point le plus bas à l'écran, dans sa pose (bascule, pente, cap,
+     roulis ; pente angle, rad). Sommets échantillonnés une fois par
+     taille ; pose recalculée si la bascule change (debugger). */
+  bottom(item, angle) {
+    const { THREE } = this;
+    const model = this.models[item.key];
+    if (!model.points) {
+      model.points = [];
+      model.node.updateMatrixWorld(true);
+      model.node.traverse((o) => {
+        if (!o.isMesh) return;
+        const p = o.geometry.attributes.position;
+        for (let i = 0; i < p.count; i += 3) model.points.push(new THREE.Vector3().fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld));
+      });
+    }
+    const tilt = tiltOf(item);
+    const key = `${tilt} ${angle}`;
+    item.bottoms ??= {};
+    const cached = item.bottoms[key];
+    if (cached?.points === model.points) return cached.value;
+    const q = new THREE.Quaternion()
+      .setFromAxisAngle(this.axes.x, tilt)
+      .multiply(new THREE.Quaternion().setFromAxisAngle(this.axes.z, angle))
+      .multiply(new THREE.Quaternion().setFromAxisAngle(this.axes.y, item.yaw ?? 0))
+      .multiply(item.roll);
+    const v = new THREE.Vector3();
+    let value = 0;
+    model.points.forEach((p) => (value = Math.max(value, -v.copy(p).applyQuaternion(q).y)));
+    item.bottoms[key] = { points: model.points, value };
+    return value;
   }
 
   release(body, v) {
@@ -630,7 +763,23 @@ export default class CoffretIngredients {
     // demi-étendue de part et d'autre du produit, jusqu'aux bords de la zone
     const span = Math.max(hw * 2, Math.min(base.x - MARGIN.left, free - shade(frame) - MARGIN.right - base.x));
     items.forEach((item) => {
-      const dx = item.u * span;
+      let dx = item.u * span;
+      if (item.spot) {
+        // disposition de Charles : rang le plus proche de sa profondeur,
+        // décalage latéral grossi par la perspective de ce rang, gardé
+        // dans la zone libre
+        const tube = 2 * prod.half * fit;
+        item.depth ??= this.nearestRow(item, {
+          depth: item.spot.z * tube,
+          length: item.size.x * scale,
+          radius: prod.halfWidth * fit,
+          thick: Math.max(item.size.y, item.size.z) * scale * 0.8,
+          wall: -LAYOUT.wall * prod.half * fit,
+          x: item.spot.x * tube,
+        });
+        const room = { left: base.x - MARGIN.left, right: free - shade(frame) - MARGIN.right - base.x };
+        dx = gsap.utils.clamp(-room.left, room.right, ((item.spot.x * tube) / perPixel) * this.rows[item.depth].grow);
+      }
       item.dx = dx;
       item.depth ??= this.rowOf(item, dx, hw, px);
       const rest = { x: base.x + dx, y: floorY(item.depth) - this.shape(item, this.rows[item.depth].px).rest };
@@ -644,6 +793,7 @@ export default class CoffretIngredients {
       while (this.acc >= STEP) {
         this.Matter.Engine.update(this.engine, STEP);
         this.acc -= STEP;
+        this.lean();
       }
       this.settle();
     }
@@ -666,10 +816,13 @@ export default class CoffretIngredients {
       group.quaternion
         .copy(camQ)
         .multiply(tmp.q.setFromAxisAngle(this.axes.x, tiltOf(item)))
-        .multiply(tmp.q.setFromAxisAngle(this.axes.z, -body.angle));
+        .multiply(tmp.q.setFromAxisAngle(this.axes.z, -body.angle))
+        .multiply(tmp.q.setFromAxisAngle(this.axes.y, item.yaw ?? 0));
       item.mesh.quaternion
         .copy(item.roll)
-        .multiply(tmp.q.setFromAxisAngle(item.long ? this.axes.x : this.axes.y, item.flat ? 0 : (body.angle + item.angle) * 0.6));
+        // (piment de Charles : pas de roulis, sa section reste celle de
+        // son rectangle physique, sinon il s'enfonçait en roulant)
+        .multiply(tmp.q.setFromAxisAngle(item.long ? this.axes.x : this.axes.y, item.flat || item.key === CHARLES ? 0 : (body.angle + item.angle) * 0.6));
       group.scale.setScalar(s);
     });
   }
@@ -739,9 +892,27 @@ function chiliNode(THREE, root, length, bulk, materials) {
   // même fichier à la même échelle)
   node.userData.scale = k;
   node.userData.bulk = cube * k;
+  node.userData.bodyLength = bodySize.x * k;
   node.add(
     new THREE.Mesh(body, materials?.skin ?? new THREE.MeshStandardMaterial({ color: 0xd9121b, metalness: 0, roughness: 0.32 })),
     new THREE.Mesh(stem, materials?.stem ?? new THREE.MeshStandardMaterial({ color: 0x3d7a1c, metalness: 0, roughness: 0.6 })),
   );
   return node;
+}
+
+/* Distance (2D, au sol) d'un point à un segment [a, b]. */
+function pointToSegment(p, [a, b]) {
+  const dx = b.x - a.x;
+  const dz = b.z - a.z;
+  const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / (dx * dx + dz * dz || 1)));
+  return Math.hypot(p.x - a.x - t * dx, p.z - a.z - t * dz);
+}
+
+/* Distance entre deux segments (2D) : nulle s'ils se croisent. */
+function segmentToSegment(s1, s2) {
+  const cross = (o, a, b) => (a.x - o.x) * (b.z - o.z) - (a.z - o.z) * (b.x - o.x);
+  const [a, b] = s1;
+  const [c, d] = s2;
+  if (cross(a, b, c) * cross(a, b, d) < 0 && cross(c, d, a) * cross(c, d, b) < 0) return 0;
+  return Math.min(pointToSegment(a, s2), pointToSegment(b, s2), pointToSegment(c, s1), pointToSegment(d, s1));
 }

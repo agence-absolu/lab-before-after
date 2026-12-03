@@ -130,48 +130,63 @@ passe par Open-Meteo au lieu de `/ajax/html/guerandais_temperature`.
   piment d'Espelette en garde (retirés des légumes, herbes, vanille et
   indiennes : le décor de la fiche suffit), plus un **essai sur Tex-Mex** :
   piments entiers de Charles (motion designer de l'agence, export Cinema
-  4D sans matériaux), sans rondelles depuis le 2026-12-03. Piment **lisse**
-  de son premier envoi (`blender/Piment.gltf`) : repris dans
-  `blender/piment-charles.blend`, scène « Piment Charles », collection
-  « Export lisse » (vide `piment-lisse`, corps de 1 728 faces, tige
-  courbe à rotule) ; matières unies `lisse-peau` / `lisse-tige` (ses UV
-  sont celles de Cinema 4D : l'atlas `Piment.jpg` de Charles ne s'y
-  applique pas) ; couleurs de sommets (`Col`) : occlusion cuite dans
-  Cycles, corps et tige ensemble, ramenée à 30 % mini. Export de la
-  sélection, scène active seule (`use_active_scene`, sinon les autres
-  scènes suivent), couleurs de sommets actives
-  (`export_vertex_color='ACTIVE'`), vers `blender/piment-lisse-raw.glb`
-  puis `optimize` sans textures (environ 85 Ko ;
-  `src/assets/models/piment-lisse.glb`). L'essai précédent (piment ridé du
-  second envoi, rondelles, textures de Charles cuites) reste dans la
-  collection « Export Charles », exclue (cible de cuisson : remettre les
-  images si on recuit), et dans l'historique git (commit a4adecf). Côté
-  JS : piment passé par `chiliNode` (positions quantifiées converties en
-  flottants avant transformation, sinon tiges étirées en baguettes), calé
-  sur le volume de corps de celui d'Espelette (tige exclue : `bulk`),
-  grossi par le nœud (`TUNE.scale`) ; matières `CHARLES_SKIN` (peau rouge
+  4D sans matériaux), sans rondelles depuis le 2026-12-03. Piment **ridé**
+  de son second envoi, celui de sa scène C4D (`saliere/SALIERE.c4d`,
+  rendue avec Octane, absent : matières et lumières illisibles ; exportée
+  en `SALIERE-copie.gltf` / `.fbx`) : `src/assets/models/piment-ride.glb`
+  (147 Ko), tiré de l'ancien `piment-charles.glb` (commit a4adecf, collection
+  « Export Charles » de `blender/piment-charles.blend` : corps allégé à
+  12 000 faces, tige réduite, occlusion en couleurs de sommets) par un
+  script gltf-transform qui retire les rondelles et les textures cuites
+  (UV de cuisson gardées : le corps y est agrandi, elles portent le
+  grain). Le piment lisse du premier envoi (collection « Export lisse »)
+  a été essayé le même jour puis abandonné, Charles utilisant le ridé.
+  Disposition de sa scène reprise (`CHARLES_LAYOUT`, `TUNE.charles`) :
+  12 piments, place par rapport au tube en hauteurs de salière, cap
+  (`heading`, rendu par `yaw` autour de la verticale, largeur physique
+  raccourcie d'autant ; bascule `TUNE.tilt` réduite selon le cap, nulle
+  pointe vers la caméra, sinon il se dressait) et pente ; chacun prend le
+  rang le plus proche de sa profondeur où, vu au sol comme un segment
+  épais, il ne traverse ni le tube, ni le mur, ni les piments déjà posés
+  (`nearestRow`) ; décalage latéral grossi par la perspective du rang,
+  gardé dans la zone libre. Posé par le point le plus bas de son modèle
+  dans sa pose (`bottom` ; la boîte englobante, tige recourbée comprise,
+  le faisait léviter) ; rectangle physique de son épaisseur réelle couché
+  à plat (aminci pour une pose en pente, il retombait et s'enfonçait une
+  fois décroché) ; pas de roulis sur lui-même (sa section changeait) ;
+  rotation dans le plan de l'écran plafonnée (`LEAN`, réduite pointe vers
+  la caméra : `leanOf`), sinon il se dressait en heurtant les autres et
+  son rectangle debout s'enfonçait. Vérifié en mesurant dans la page
+  (`window.coffret`, exposé par le debugger) l'écart au sol du décor de
+  chaque piment au repos, décroché, puis poussé : physique avancée par
+  `Engine.update` en boucle, le rendu logiciel headless la ralentissant. Taille : corps à
+  `TUNE.body` fois la hauteur du tube (0,51 chez Charles, `rescale`).
+  Côté JS : piment passé par `chiliNode` (positions quantifiées converties en
+  flottants avant transformation, sinon tiges étirées en baguettes),
+  matières `CHARLES_SKIN` (peau rouge
   profond, vernis discret). Direction artistique de Charles :
   `40-ans-coffret/image (2).png` (salière d'Espelette dans un tas de
   piments ; scène C4D et textures dans `40-ans-coffret/saliere`, `.c4d`
-  illisible sans Cinema 4D) : piments groupés au pied du produit
-  (`TUNE.spread`), surtout devant (`TUNE.front`, `TUNE.grow`) ; essayés
-  à la taille de l'image (× 2, plus de la moitié du tube), ramenés à × 1 ;
+  Octane) : sans sa disposition (`TUNE.charles` décoché), piments tirés
+  au sort, groupés au pied du produit (`TUNE.spread`), surtout devant
+  (`TUNE.front`) ; premier plan grossi (`TUNE.grow`) ;
   rangs de derrière resserrés pour rester devant le mur du décor
   (`LAYOUT.wall`, à une demi-épaisseur d'ingrédient : `behind` dans
   `layoutRows`) ; grain de la peau : relief de la toile cirée de sa scène
   (`GSG_MC032_A033_WaxCanvasFabricRed_normal`, 1024 px,
-  `src/assets/textures/toile-ciree-normal.webp`, sur les UV du piment,
-  gardées à l'`optimize` par `--prune-attributes false` ; `GRAIN`, suivi
-  par le vernis ; une répétition, relief 0,8 : à 4 répétitions le tissage,
-  plus fin qu'un pixel, disparaissait ; à 0,5, rayures de tissu). Texture d'un pack Greyscalegorilla : licence à vérifier
-  avant de la pousser sur le dépôt public ; reflets d'un studio reconstitué d'après son
+  `src/assets/textures/toile-ciree-normal.webp`, sur les UV de cuisson
+  du piment ; `GRAIN`, suivi par le vernis ; une répétition, relief 0,8,
+  réglés sur le piment lisse : à 4 répétitions le tissage, plus fin qu'un
+  pixel, disparaissait ; à 0,5, rayures de tissu ; à revoir sur le ridé).
+  Texture d'un pack Greyscalegorilla, publiée sur le dépôt public sans
+  confirmation de la licence par Charles ; reflets d'un studio reconstitué d'après son
   `Three_Softboxes_Studio1.exr` (grande boîte au-dessus, deux bandes en
   contre-jour ; `STUDIO`, PMREM d'une pièce noire, tourné vers la caméra à
   chaque image) : l'EXR n'est pas repris, licence inconnue (le reste du
   dossier vient de packs Greyscalegorilla) et dépôt public. Sans studio,
   l'environnement de la scène délavait la peau en rose saumon. Réglages de l'essai exportés pour le **debugger** (`?debug`
   dans l'URL, `CoffretDebug.js`, lil-gui de three) : nombre, taille,
-  bascule, matières, physique (`TUNE`, `CHARLES_SKIN`, `PHYSICS`) et décor
+  disposition, bascule, matières, physique (`TUNE`, `CHARLES_SKIN`, `PHYSICS`) et décor
   des fiches (`BEAM`, `AMBIENT`, `SHADES`, `TONE`, `DIM` de
   `CoffretSet.js`, lumière générale) ; « Copier les réglages » donne les
   constantes à reporter dans le code. La grappe (500 000 faces) n'est pas
