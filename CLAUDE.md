@@ -155,8 +155,16 @@ passe par Open-Meteo au lieu de `/ajax/html/guerandais_temperature`.
   libre (testé avant resserrement, ils se traversaient en fenêtre
   étroite). Vérifié en mesurant les chevauchements des axes 3D des
   piments dans la page : aucun en 1440 × 900, un contact de 4 % en
-  1180 × 800. Décrochés, deux piments de rangs différents peuvent encore
-  se croiser (les rangs ne se heurtent pas). Posé par le point le plus bas de son modèle
+  1180 × 800. Décrochés, deux piments de rangs différents se heurtent si
+  leurs étendues en profondeur se chevauchent (`across` : demi-longueur
+  projetée selon le cap et demi-épaisseur ; tourné vers la caméra, un
+  piment couvre plusieurs rangs) ; les paires qui se chevauchent au
+  décrochage sont écartées en douceur, une fraction de la pénétration par
+  pas (`settle`), au lieu d'être seulement ignorées : elles glissaient
+  l'une dans l'autre. Reste un croisement passager ou deux après une
+  poussée de tous les piments (physique 2D par rang, grossissement
+  différent d'un rang à l'autre), et des piles qui semblent flotter quand
+  on les tasse tous contre un mur. Posé par le point le plus bas de son modèle
   dans sa pose (`bottom` ; la boîte englobante, tige recourbée comprise,
   le faisait léviter) ; rectangle physique de son épaisseur réelle couché
   à plat (aminci pour une pose en pente, il retombait et s'enfonçait une

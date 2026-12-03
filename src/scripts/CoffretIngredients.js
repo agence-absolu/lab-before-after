@@ -206,10 +206,13 @@ export default class CoffretIngredients {
       new THREE.TextureLoader().loadAsync(grainUrl),
     ]).then(([gltf, chili, charles, Matter, grain]) => {
       this.Matter = Matter.default ?? Matter;
-      // paires ignorées (filtre de collision : ignore, voir release)
+      // paires ignorées (filtre de collision : ignore, voir release) ;
+      // piments de Charles de rangs différents qui se chevauchent en
+      // profondeur : ils se heurtent (voir across)
       const { Detector } = this.Matter;
       const canCollide = Detector.canCollide;
-      Detector.canCollide = (a, b) => !a.ignore?.has(b) && canCollide(a, b);
+      this.canCollide = canCollide;
+      Detector.canCollide = (a, b) => !a.ignore?.has(b) && (canCollide(a, b) || this.across(a, b));
       // modèles et dimensions (m), dans leur pose de repos
       this.models = {};
       const sizeOf = (node) => new THREE.Box3().setFromObject(node).getSize(new THREE.Vector3());
@@ -646,13 +649,28 @@ export default class CoffretIngredients {
     return value;
   }
 
+  /* Piments de Charles de rangs différents : se heurtent si leurs étendues
+     en profondeur se chevauchent (tourné vers la caméra, un piment couvre
+     plusieurs rangs ; sinon, en retombant, ils se traversaient). Étendue :
+     demi-longueur projetée sur la profondeur (cap) et demi-épaisseur, à
+     leur taille du moment (m). */
+  across(a, b) {
+    const i = a.body?.plugin.item;
+    const j = b.body?.plugin.item;
+    if (!i || !j || i.key !== CHARLES || j.key !== CHARLES || i.depth === j.depth || !this.rows) return false;
+    const reach = (item) =>
+      (item.group.scale.x * (item.size.x * Math.abs(Math.sin(item.yaw ?? 0)) + Math.max(item.size.y, item.size.z) * 0.9)) / 2;
+    return Math.abs(this.rows[i.depth].depth - this.rows[j.depth].depth) < reach(i) + reach(j);
+  }
+
   release(body, v) {
     const { Body, Collision, Sleeping } = this.Matter;
     if (body.isStatic) {
       // chevauchements du moment : ignorés jusqu'à séparation (settle)
       const f = body.collisionFilter;
       this.items.forEach(({ body: other }) => {
-        if (!other || other === body || other.collisionFilter.category !== f.category) return;
+        const g = other?.collisionFilter;
+        if (!other || other === body || !(this.canCollide(f, g) || this.across(f, g))) return;
         if (!Collision.collides(body, other)) return;
         f.ignore.add(other.collisionFilter);
         other.collisionFilter.ignore.add(f);
@@ -665,16 +683,26 @@ export default class CoffretIngredients {
     Body.setAngularVelocity(body, gsap.utils.clamp(-0.4, 0.4, v.x * 0.012 + gsap.utils.random(-0.08, 0.08)));
   }
 
-  /* Paires ignorées (release) qui se sont séparées : elles se heurtent de
-     nouveau. */
+  /* Paires ignorées (release) : écartées en douceur, une fraction de leur
+     pénétration à chaque pas (une collision franche les faisait exploser ;
+     ignorées sans plus, elles glissaient l'une dans l'autre), puis rendues
+     aux collisions une fois séparées. */
   settle() {
-    const { Bounds } = this.Matter;
+    const { Body, Collision } = this.Matter;
     this.items.forEach(({ body }) => {
       const f = body?.collisionFilter;
       f?.ignore.forEach((g) => {
-        if (Bounds.overlaps(body.bounds, g.body.bounds)) return;
-        f.ignore.delete(g);
-        g.ignore.delete(f);
+        const other = g.body;
+        const hit = Collision.collides(body, other);
+        if (!hit) {
+          f.ignore.delete(g);
+          g.ignore.delete(f);
+          return;
+        }
+        const moving = [body, other].filter((b) => !b.isStatic);
+        const step = Math.min(hit.depth * 0.08, 1.5) / Math.max(moving.length, 1);
+        const sign = (b) => (b === hit.bodyA ? 1 : -1); // normale de B vers A
+        moving.forEach((b) => Body.translate(b, { x: hit.normal.x * step * sign(b), y: hit.normal.y * step * sign(b) }));
       });
     });
   }
