@@ -246,8 +246,15 @@ passe par Open-Meteo au lieu de `/ajax/html/guerandais_temperature`.
   à sa voisine. Produit assombri sous le faisceau (`TONE.product`, couleur
   d'origine gardée sur le matériau), sauf la spirale des Créoles (`noTone`).
   Décor 3D construit dans le repère de la caméra autour
-  du produit en grand, en hauteurs de produit : mur et sol en crépi
-  (bump), faisceau = spot projeté à travers une bande diagonale (`map`,
+  du produit en grand, en hauteurs de produit : mur et sol en toile
+  cirée depuis le 2026-12-04 (`CLOTH` ; textures de la scène de Charles,
+  `GSG_MC032_A033_WaxCanvasFabricRed`, même licence non confirmée que
+  pour les piments : relief `toile-ciree-normal.webp` partagé avec eux,
+  couleur de base en gris ramenée autour de 0,92 pour moduler la couleur
+  du mur, `toile-ciree-teinte.webp` ; rugosité quasi uniforme, en
+  valeur ; carreaux en hauteurs de produit, calés au pied du mur sur le
+  sol ; textures créées avant chargement pour le préchauffage des
+  shaders), sinon crépi (bump, `CLOTH.on`), faisceau = spot projeté à travers une bande diagonale (`map`,
   ombre portée du tube), rebond rouge ; soleil et environnement de la scène
   atténués pendant qu'il est visible (`DIM`), sinon ils noient le faisceau.
   Fondu avec l'avancement de la fiche du produit. Tube basculé à la main :

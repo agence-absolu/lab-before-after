@@ -1,6 +1,6 @@
 import GUI from 'three/addons/libs/lil-gui.module.min.js';
 import { GRAIN, PHYSICS, STUDIO, TUNE } from './CoffretIngredients.js';
-import { AMBIENT, BEAM, DIM, SHADES, TONE } from './CoffretSet.js';
+import { AMBIENT, BEAM, CLOTH, DIM, SHADES, TONE } from './CoffretSet.js';
 
 /**
  * Debugger de l'essai Tex-Mex (?debug dans l'URL) : réglages des piments de
@@ -109,6 +109,12 @@ export default function debug(reveal) {
     .addColor(colors, 'wall')
     .name('mur Tex-Mex')
     .onChange((v) => set.walls.texmex.set(v));
+  const dress = () => set.dress();
+  scene.add(CLOTH, 'on').name('toile cirée (sinon crépi)').onChange(dress);
+  scene.add(CLOTH, 'tile', 0.2, 10, 0.1).name('toile : carreau (hauteurs de produit)');
+  scene.add(CLOTH, 'normal', 0, 3, 0.05).name('toile : relief').onChange(dress);
+  scene.add(CLOTH, 'roughness', 0, 1, 0.01).name('toile : rugosité').onChange(dress);
+  scene.add(CLOTH, 'tint').name('toile : variations de teinte').onChange(dress);
   scene.add(BEAM, 'intensity', 0, 40, 0.5).name('faisceau : intensité');
   scene
     .add(BEAM, 'angle', 0.2, 1.5, 0.01)
@@ -153,6 +159,7 @@ export default function debug(reveal) {
           '// CoffretSet.js',
           `texmex: 0x${set.walls.texmex.getHexString()}`,
           `export const SHADES = ${js(SHADES)};`,
+          `export const CLOTH = ${js(CLOTH)};`,
           `export const BEAM = ${js(BEAM)};`,
           `export const AMBIENT = ${js(AMBIENT)};`,
           `export const TONE = ${js(TONE)};`,

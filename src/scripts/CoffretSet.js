@@ -1,3 +1,9 @@
+// Toile cirée de la scène C4D de Charles (GSG_MC032_A033_WaxCanvasFabricRed,
+// réduite à 1024 px) : relief (le même que le grain des piments) et
+// variations de teinte (couleur de base en gris, ramenée autour de 0,92).
+import clothNormalUrl from '../assets/textures/toile-ciree-normal.webp?url';
+import clothTintUrl from '../assets/textures/toile-ciree-teinte.webp?url';
+
 /**
  * Décor 3D des fiches produit, d'après le slide Tex-Mex « Tous les sels de
  * mer sont iodés » : mur et sol en crépi, faisceau de lumière en diagonale
@@ -35,6 +41,10 @@ export const SHADES = { bounce: 0.55, floor: 1.15, ground: 0.74, sky: 0.75 };
 // Mise en place, en hauteurs de produit : recul du mur derrière le produit,
 // étendue des plans.
 export const LAYOUT = { size: 60, wall: 2.6 };
+// Mur et sol en toile cirée (sinon crépi) : taille d'un carreau de texture
+// en hauteurs de produit, force du relief, rugosité (celle de la carte de
+// Charles, quasi uniforme : pas de carte), variations de teinte.
+export const CLOTH = { normal: 1, on: true, roughness: 0.67, tile: 2.5, tint: true };
 // Faisceau : spot projeté à travers une bande diagonale (« cookie ») ; place
 // de la source et de sa cible, ouverture, intensités.
 export const BEAM = { angle: 0.95, intensity: 14, penumbra: 0.15, source: [-2.4, 5.5, 2.5], target: [0.6, 0.6, -2.6] };
@@ -63,17 +73,32 @@ export default class CoffretSet {
     const bump = noiseTexture(THREE, 256);
     bump.wrapS = bump.wrapT = THREE.RepeatWrapping;
     bump.repeat.set(14, 14);
-    const material = () =>
+    // toile cirée : textures créées tout de suite (chargées ensuite), pour
+    // que le préchauffage compile déjà les bons shaders
+    const loader = new THREE.TextureLoader();
+    const cloth = (url) => {
+      const texture = loader.load(url);
+      texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+      texture.colorSpace = THREE.NoColorSpace;
+      texture.anisotropy = 8;
+      return texture;
+    };
+    const normal = cloth(clothNormalUrl);
+    const tint = cloth(clothTintUrl);
+    this.cloth = { bump, normal, tint };
+    // un jeu de textures par plan : répétitions différentes (même image)
+    const material = (clone) =>
       new THREE.MeshStandardMaterial({
-        bumpMap: bump,
         bumpScale: 1.5,
         envMapIntensity: 0.2,
         roughness: 0.88,
         transparent: true,
+        userData: { normal: clone ? normal.clone() : normal, tint: clone ? tint.clone() : tint },
       });
     const plane = new THREE.PlaneGeometry(1, 1);
-    this.wall = new THREE.Mesh(plane, material());
-    this.floor = new THREE.Mesh(plane, material());
+    this.wall = new THREE.Mesh(plane, material(false));
+    this.floor = new THREE.Mesh(plane, material(true));
+    this.dress();
     this.floor.rotation.x = -Math.PI / 2;
     [this.wall, this.floor].forEach((m) => {
       m.receiveShadow = true;
@@ -93,6 +118,20 @@ export default class CoffretSet {
     this.bounce = new THREE.PointLight(0xffffff, 0, 0, 0);
     this.fill = new THREE.HemisphereLight(0xffffff, 0xffffff, 0);
     group.add(this.bounce, this.fill);
+  }
+
+  /* Matière du mur et du sol : toile cirée ou crépi (CLOTH.on). Refait au
+     debugger. */
+  dress() {
+    [this.wall, this.floor].forEach(({ material: m }) => {
+      const on = CLOTH.on;
+      m.bumpMap = on ? null : this.cloth.bump;
+      m.normalMap = on ? m.userData.normal : null;
+      m.map = on && CLOTH.tint ? m.userData.tint : null;
+      m.normalScale.setScalar(CLOTH.normal);
+      m.roughness = on ? CLOTH.roughness : 0.88;
+      m.needsUpdate = true;
+    });
   }
 
   /* À chaque image. camera ; center : centre du produit en grand (monde) ;
@@ -143,6 +182,18 @@ export default class CoffretSet {
     this.wall.position.set(0, -H + size / 2, back);
     this.wall.scale.set(size, size, 1);
     [this.wall, this.floor].forEach((m) => (m.material.opacity = visibility));
+    // toile : carreaux de CLOTH.tile hauteurs de produit ; sur le sol,
+    // calés au pied du mur (sa profondeur varie avec le recul de la caméra)
+    if (CLOTH.on) {
+      const across = LAYOUT.size / CLOTH.tile;
+      const deep = (near - back) / (CLOTH.tile * H);
+      ['normal', 'tint'].forEach((k) => {
+        this.wall.material.userData[k].repeat.set(across, across);
+        const t = this.floor.material.userData[k];
+        t.repeat.set(across, deep);
+        t.offset.set(0, Math.ceil(deep) - deep);
+      });
+    }
 
     const at = (v, out) => out.set(v[0] * H, v[1] * H, v[2] * H);
     at(BEAM.source, this.beam.position);
