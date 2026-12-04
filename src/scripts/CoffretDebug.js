@@ -1,5 +1,6 @@
 import GUI from 'three/addons/libs/lil-gui.module.min.js';
 import { GRAIN, PHYSICS, STUDIO, TUNE } from './CoffretIngredients.js';
+import { FOCUS } from './CoffretFocus.js';
 import { AMBIENT, BEAM, CLOTH, DIM, SHADES, TONE } from './CoffretSet.js';
 
 /**
@@ -103,6 +104,13 @@ export default function debug(reveal) {
   physics.add({ replay: () => ingredients.replay() }, 'replay').name('Reposer');
   physics.close();
 
+  // flou de premier plan (CoffretFocus) : lu à chaque image
+  const focus = gui.addFolder('Flou de premier plan');
+  focus.add(FOCUS, 'on').name('flou');
+  focus.add(FOCUS, 'radius', 0, 40, 0.5).name('rayon maximal (px)');
+  focus.add(FOCUS, 'start', 0, 0.5, 0.005).name('début (devant le produit)');
+  focus.add(FOCUS, 'strength', 0.5, 20, 0.1).name('progression');
+
   // décor des fiches (CoffretSet) : lu à chaque image
   const scene = gui.addFolder('Scène');
   scene
@@ -156,6 +164,8 @@ export default function debug(reveal) {
           `export const STUDIO = ${js(STUDIO)};`,
           `export const GRAIN = ${js(GRAIN)};`,
           `export const PHYSICS = ${js(PHYSICS)};`,
+          '// CoffretFocus.js',
+          `export const FOCUS = ${js(FOCUS)};`,
           '// CoffretSet.js',
           `texmex: 0x${set.walls.texmex.getHexString()}`,
           `export const SHADES = ${js(SHADES)};`,

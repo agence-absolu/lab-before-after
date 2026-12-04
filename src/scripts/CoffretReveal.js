@@ -1,6 +1,7 @@
 import { gsap } from 'gsap';
 import { CustomEase } from 'gsap/CustomEase';
 import modelUrl from '../assets/models/coffret-40-ans.glb?url';
+import CoffretFocus from './CoffretFocus.js';
 import CoffretIngredients from './CoffretIngredients.js';
 import CoffretOpening from './CoffretOpening.js';
 import CoffretSet from './CoffretSet.js';
@@ -281,6 +282,8 @@ export default class CoffretReveal {
     renderer.domElement.className = 'CoffretReveal-canvas';
     this.stage.prepend(renderer.domElement);
     this.renderer = renderer;
+    // flou de premier plan des fiches à ingrédients (CoffretFocus.js)
+    this.focus = new CoffretFocus({ THREE, renderer });
 
     const scene = new THREE.Scene();
     const pmrem = new THREE.PMREMGenerator(renderer);
@@ -514,6 +517,7 @@ export default class CoffretReveal {
     });
     await this.unveiled(() => renderer.compileAsync(extras, camera, scene));
     await this.unveiled(() => renderer.compileAsync(scene, camera));
+    await this.focus.compile();
     this.uploadTextures(extras);
     this.uploadTextures(scene);
     // l'ajustement de qualité attend la fin de ce travail (adaptQuality)
@@ -1082,7 +1086,13 @@ export default class CoffretReveal {
       dt,
     );
 
-    this.renderer.render(this.scene, camera);
+    // fiche à ingrédients : flou de premier plan, mis au point sur le
+    // produit, avec l'avancement de la fiche
+    const ing = this.ingredients;
+    this.focus.render(this.scene, camera, {
+      amount: ing?.items.length ? (ing.prod?.detail ?? 0) : 0,
+      focus: camera.position.distanceTo(tmp.detailPos),
+    });
   }
 
   /* Survol : le produit avance et fait un tour sur lui-même ; clic : sa

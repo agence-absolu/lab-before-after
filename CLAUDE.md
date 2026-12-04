@@ -210,6 +210,18 @@ passe par Open-Meteo au lieu de `/ajax/html/guerandais_temperature`.
   `blender/ingredients-raw.glb`, puis la même commande `optimize` que le
   coffret (`--texture-size 512`). Le script Kenney seul
   (`40-ans-coffret/ingredients/build-ingredients.mjs`) est dépassé ;
+- `src/scripts/CoffretFocus.js` : **flou de premier plan** des fiches à
+  ingrédients (Tex-Mex, piment d'Espelette), d'après la direction
+  artistique de Charles (piments flous devant la salière) : mise au point
+  sur le produit en grand, net derrière lui, flou croissant devant
+  (`FOCUS` : rayon maximal en px CSS, début et progression du flou). La
+  scène est rendue dans une cible (couleur en demi-flottants, profondeur,
+  MSAA ×4), puis un shader plein écran la recompose (espace de couleur de
+  sortie compris) : disque de Vogel de 40 échantillons, chacun compté si
+  son propre cercle de flou couvre le pixel, de sorte qu'un piment flou
+  déborde sur le fond net. Quantité = avancement de la fiche ; sans
+  ingrédients, rendu direct, sans surcoût. Shader compilé au préchauffage
+  (`warmUpExtras`). Réglable au debugger ;
 - `src/scripts/CoffretOpening.js` : **essai sur la fiche Créoles** (pas
   d'ingrédients au pied du tube), d'après la première section de
   dairyfoodbg.com/products. Clic franc sur le tube : il fait un tour sur
