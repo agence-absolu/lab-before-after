@@ -46,9 +46,7 @@ export default function debug(reveal) {
       ingredients.replay();
     });
   chilis.add(TUNE, 'spread', 0.1, 1, 0.01).name('étalement (au hasard)').onFinishChange(() => ingredients.replay());
-  chilis.add(TUNE, 'front', 0, 4, 0.05).name('rangs de devant (au hasard)').onFinishChange(() => ingredients.replay());
-  chilis.add(TUNE, 'grow', 1, 3, 0.05).name('grossissement au premier plan');
-  chilis.add(TUNE, 'tilt', 0, 1.5, 0.01).name('bascule (rad)');
+  chilis.add(TUNE, 'front', 0, 4, 0.05).name('vers l\'avant (au hasard)').onFinishChange(() => ingredients.replay());
   chilis.add({ replay: () => ingredients.replay() }, 'replay').name('Rejouer');
 
   // matières (partagées par toutes les copies : effet immédiat)
@@ -83,16 +81,26 @@ export default function debug(reveal) {
   stem.add(materials.stem, 'roughness', 0, 1, 0.01).name('rugosité');
   stem.add(materials.stem, 'clearcoat', 0, 1, 0.01).name('vernis');
 
-  // physique : gravité immédiate, le reste sur les corps en place aussi
+  // physique (hauteurs de produit, secondes) : gravité et matière
+  // immédiates, amortissements sur les corps en place aussi
   const physics = gui.addFolder('Physique');
+  const world = () => ingredients.world;
   const bodies = (key, v) => ingredients.items.forEach(({ body }) => body && (body[key] = v));
   physics
-    .add(PHYSICS, 'gravity', 0.2, 4, 0.05)
+    .add(PHYSICS, 'gravity', 1, 40, 0.5)
     .name('gravité')
-    .onChange((v) => ingredients.engine && (ingredients.engine.gravity.y = v));
-  physics.add(PHYSICS, 'restitution', 0, 1, 0.01).name('rebond').onChange((v) => bodies('restitution', v));
-  physics.add(PHYSICS, 'friction', 0, 1, 0.01).name('frottement').onChange((v) => bodies('friction', v));
-  physics.add(PHYSICS, 'frictionAir', 0, 0.1, 0.001).name("frottement de l'air").onChange((v) => bodies('frictionAir', v));
+    .onChange((v) => world()?.gravity.set(0, -v, 0));
+  physics
+    .add(PHYSICS, 'restitution', 0, 1, 0.01)
+    .name('rebond')
+    .onChange((v) => world() && (world().defaultContactMaterial.restitution = v));
+  physics
+    .add(PHYSICS, 'friction', 0, 1, 0.01)
+    .name('frottement')
+    .onChange((v) => world() && (world().defaultContactMaterial.friction = v));
+  physics.add(PHYSICS, 'damping', 0, 1, 0.01).name('amortissement').onChange((v) => bodies('linearDamping', v));
+  physics.add(PHYSICS, 'spin', 0, 1, 0.01).name('amortissement de rotation').onChange((v) => bodies('angularDamping', v));
+  physics.add({ replay: () => ingredients.replay() }, 'replay').name('Reposer');
   physics.close();
 
   // décor des fiches (CoffretSet) : lu à chaque image

@@ -114,21 +114,39 @@ passe par Open-Meteo au lieu de `/ajax/html/guerandais_temperature`.
 - `src/scripts/CoffretIngredients.js` : ingrédients de la **fiche**, à la
   manière des piments de landing-texmex (`src/js/chilis.js`). Au pied du
   produit en grand, ils apparaissent en cascade (`INGREDIENTS_AT` dans
-  `CoffretReveal.js`), un peu éparpillés, devant et derrière lui ; ce sont
-  des corps **matter-js** figés que le passage du curseur décroche (un tap
-  sur mobile) : ils roulent et sautent sur le sol du décor, en rangs à des
-  profondeurs réelles (deux derrière, un à côté, `FRONT` devant jusqu'en
-  bas de la section) : sol physique de chaque rang à la projection du sol
-  3D, taille selon la profondeur (grossissement plafonné, `GROW` ; rangs du
-  bas moins peuplés, `WEIGHTS`) ; ombres portées sur le sol du décor ; les rangs ne se heurtent pas entre eux, les ingrédients d'un même rang si, sauf les paires qui se chevauchent au décrochage (sinon elles s'écarteraient en explosant) : elles s'ignorent jusqu'à s'être séparées (`ignore` dans le filtre de collision, `Detector.canCollide` enrobé, `release`, `settle`) ; au tirage, chacun prend de préférence un rang où il ne chevauche aucun des ingrédients déjà placés (`rowOf`), sinon deux rondelles restaient enlacées au repos
-  (`ROWS`, `CAT`, `layoutRows`) ; seul le rang du milieu bute contre le
-  produit. Murs de part et d'autre de la zone libre.
+  `CoffretReveal.js`), devant et derrière lui, posés sur le sol du décor ;
+  le passage du curseur les décroche (un tap sur mobile) : ils roulent et
+  sautent, et décrochent ceux qu'ils heurtent ; ombres portées sur le sol
+  du décor. **Physique 3D** (cannon-es, depuis le 2026-12-04 ; avant,
+  matter-js en 2D par rangs de profondeur, abandonnée : croisements et
+  piments qui flottaient une fois décrochés ; Rapier écarté, 4 Mo de WASM)
+  dans le repère du décor (`CoffretSet` : caméra, centré sur le produit,
+  en hauteurs de produit, demi-hauteur = 1) : sol à y = -1, mur du fond
+  (`LAYOUT.wall`), produit en cylindre, et trois plans invisibles par la
+  caméra, bords de la zone libre (`MARGIN`) et bas de la scène (`BOTTOM`),
+  qui gardent les ingrédients dans le champ (`field`, calculés pour le
+  produit au milieu de la zone libre). Chaque ingrédient est une chaîne de
+  sphères le long de sa plus grande dimension (`spheres` ; piments : corps
+  et tige, chacun sa chaîne : sans la tige, il l'enfonçait dans le sol en
+  retombant dessus). Seuil de sommeil `SLEEP` à 0,2 : plus bas, des
+  piments se balançaient sans s'endormir et rampaient vers le fond.
+  Vérifié dans la page (Playwright, 1440 × 900 et 1180 × 800) : au repos
+  et après une poussée de tous, aucun chevauchement, aucun hors champ,
+  maillage à ± 0,05 hauteur de produit du sol ; balayages simulés sans
+  dérive en profondeur. À l'apparition, chacun est posé à sa place (`build`),
+  remonté par petits pas s'il en chevauche un autre (posé dessus), puis la
+  physique est jouée d'avance jusqu'au repos (`SETTLE`) : tous endormis,
+  figés jusqu'à ce qu'on les touche. Gestes : rayon de la caméra
+  (`pick`), vitesses en hauteurs de produit par seconde (`SWEEP`, `FLICK`,
+  `SHOCK`). Moteur refait si le cadrage change (fenêtre redimensionnée).
+  Vraie perspective : plus de grossissement plafonné au premier plan ni de
+  bascule artificielle vers l'écran.
   Tailles réelles entre ingrédients (fixées dans Blender), réduites d'un
-  facteur `SIZE` par rapport au produit. Physique 2D en pixels de la scène,
-  reportée en 3D sur le plan face à la caméra qui passe par le produit. Effacés au passage au
+  facteur `SIZE` par rapport au produit. Effacés au passage au
   voisin et à la fermeture. Répartition par produit : `INGREDIENTS` ; seul le
   piment d'Espelette en garde (retirés des légumes, herbes, vanille et
-  indiennes : le décor de la fiche suffit), plus un **essai sur Tex-Mex** :
+  indiennes : le décor de la fiche suffit ; feuilles et brins, plats,
+  seraient à revoir avec la chaîne de sphères), plus un **essai sur Tex-Mex** :
   piments entiers de Charles (motion designer de l'agence, export Cinema
   4D sans matériaux), sans rondelles depuis le 2026-12-03. Piment **ridé**
   de son second envoi, celui de sa scène C4D (`saliere/SALIERE.c4d`,
@@ -143,38 +161,9 @@ passe par Open-Meteo au lieu de `/ajax/html/guerandais_temperature`.
   a été essayé le même jour puis abandonné, Charles utilisant le ridé.
   Disposition de sa scène reprise (`CHARLES_LAYOUT`, `TUNE.charles`) :
   12 piments, place par rapport au tube en hauteurs de salière, cap
-  (`heading`, rendu par `yaw` autour de la verticale, largeur physique
-  raccourcie d'autant ; bascule `TUNE.tilt` réduite selon le cap, nulle
-  pointe vers la caméra, sinon il se dressait) et pente ; chacun prend la
-  place libre la plus proche de la sienne, en profondeur (rang) et au
-  besoin sur le côté (`off`), où, vu au sol comme un segment épais, il ne
-  traverse ni le tube, ni le mur, ni les piments déjà posés
-  (`nearestRow` : neuf rangs ne suffisent pas à ses douze piments, que
-  Charles empile en hauteur) ; testé à sa position réelle, décalage
-  latéral grossi par la perspective du rang et resserré dans la zone
-  libre (testé avant resserrement, ils se traversaient en fenêtre
-  étroite). Vérifié en mesurant les chevauchements des axes 3D des
-  piments dans la page : aucun en 1440 × 900, un contact de 4 % en
-  1180 × 800. Décrochés, deux piments de rangs différents se heurtent si
-  leurs étendues en profondeur se chevauchent (`across` : demi-longueur
-  projetée selon le cap et demi-épaisseur ; tourné vers la caméra, un
-  piment couvre plusieurs rangs) ; les paires qui se chevauchent au
-  décrochage sont écartées en douceur, une fraction de la pénétration par
-  pas (`settle`), au lieu d'être seulement ignorées : elles glissaient
-  l'une dans l'autre. Reste un croisement passager ou deux après une
-  poussée de tous les piments (physique 2D par rang, grossissement
-  différent d'un rang à l'autre), et des piles qui semblent flotter quand
-  on les tasse tous contre un mur. Posé par le point le plus bas de son modèle
-  dans sa pose (`bottom` ; la boîte englobante, tige recourbée comprise,
-  le faisait léviter) ; rectangle physique de son épaisseur réelle couché
-  à plat (aminci pour une pose en pente, il retombait et s'enfonçait une
-  fois décroché) ; pas de roulis sur lui-même (sa section changeait) ;
-  rotation dans le plan de l'écran plafonnée (`LEAN`, réduite pointe vers
-  la caméra : `leanOf`), sinon il se dressait en heurtant les autres et
-  son rectangle debout s'enfonçait. Vérifié en mesurant dans la page
-  (`window.coffret`, exposé par le debugger) l'écart au sol du décor de
-  chaque piment au repos, décroché, puis poussé : physique avancée par
-  `Engine.update` en boucle, le rendu logiciel headless la ralentissant. Taille : corps à
+  (`heading`) et pente, couchés ventre de côté ; poussés hors du tube et
+  dans le champ, remontés sur les piments qu'ils chevauchent (Charles les
+  empile), puis laissés retomber. Taille : corps à
   `TUNE.body` fois la hauteur du tube (0,51 chez Charles, `rescale`).
   Côté JS : piment passé par `chiliNode` (positions quantifiées converties en
   flottants avant transformation, sinon tiges étirées en baguettes),
@@ -182,12 +171,11 @@ passe par Open-Meteo au lieu de `/ajax/html/guerandais_temperature`.
   profond, vernis discret). Direction artistique de Charles :
   `40-ans-coffret/image (2).png` (salière d'Espelette dans un tas de
   piments ; scène C4D et textures dans `40-ans-coffret/saliere`, `.c4d`
-  Octane) : sans sa disposition (`TUNE.charles` décoché), piments tirés
-  au sort, groupés au pied du produit (`TUNE.spread`), surtout devant
-  (`TUNE.front`) ; premier plan grossi (`TUNE.grow`) ;
-  rangs de derrière resserrés pour rester devant le mur du décor
-  (`LAYOUT.wall`, à une demi-épaisseur d'ingrédient : `behind` dans
-  `layoutRows`) ; grain de la peau : relief de la toile cirée de sa scène
+  Octane ; Octane pour C4D illisible ici : plugin jusqu'à C4D 2026, essai
+  Maxon limité à 2027) : sans sa disposition (`TUNE.charles` décoché),
+  piments tirés au sort, groupés au pied du produit (`TUNE.spread`),
+  surtout devant (`TUNE.front`), essayant plusieurs places avant de se
+  poser sur un autre (`DRAW`) ; grain de la peau : relief de la toile cirée de sa scène
   (`GSG_MC032_A033_WaxCanvasFabricRed_normal`, 1024 px,
   `src/assets/textures/toile-ciree-normal.webp`, sur les UV de cuisson
   du piment ; `GRAIN`, suivi par le vernis ; une répétition, relief 0,8,
@@ -201,16 +189,16 @@ passe par Open-Meteo au lieu de `/ajax/html/guerandais_temperature`.
   dossier vient de packs Greyscalegorilla) et dépôt public. Sans studio,
   l'environnement de la scène délavait la peau en rose saumon. Réglages de l'essai exportés pour le **debugger** (`?debug`
   dans l'URL, `CoffretDebug.js`, lil-gui de three) : nombre, taille,
-  disposition, bascule, matières, physique (`TUNE`, `CHARLES_SKIN`, `PHYSICS`) et décor
+  disposition, matières, physique (`TUNE`, `CHARLES_SKIN`, `PHYSICS`) et décor
   des fiches (`BEAM`, `AMBIENT`, `SHADES`, `TONE`, `DIM` de
   `CoffretSet.js`, lumière générale) ; « Copier les réglages » donne les
-  constantes à reporter dans le code. La grappe (500 000 faces) n'est pas
+  constantes à reporter dans le code ; scène exposée en `window.coffret`
+  pour mesurer dans la page. La grappe (500 000 faces) n'est pas
   reprise. Le piment d'Espelette est celui de landing-texmex
   (`src/assets/models/chili.glb`, « Chili Pepper » by jeremy, mêmes
   matériaux), substitué au modèle `piment` d'`ingredients.glb` au
   chargement (`chiliNode`), à la même taille relative que sur
-  landing-texmex (`CHILI` : 0,28 fois la hauteur du tube), d'où 24 piments. Plats (feuilles, brins : `FLAT`) inclinés vers
-  l'écran et sans roulis. Modèles : `src/assets/models/ingredients.glb`, un
+  landing-texmex (`CHILI` : 0,28 fois la hauteur du tube), d'où 24 piments. Modèles : `src/assets/models/ingredients.glb`, un
   nœud par clé à l'origine, à l'échelle de la scène (réel × 1,2), les longs
   couchés le long de X. Source : scène « Ingredients » de
   `GUERANDAIS/work/40-ans-coffret/blender/ingredients.blend` (hors dépôt ;
