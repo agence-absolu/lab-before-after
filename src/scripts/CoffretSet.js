@@ -30,7 +30,10 @@ const WALLS = {
   legumes: 0x6e2a10, // terre cuite
   moulu: 0x0b4a85, // bleu
   piment: 0x5a0f1e, // bordeaux
-  texmex: 0x7a0811, // rouge (le slide)
+  // Tex-Mex : d'abord le rouge du slide (0x7a0811), qui virait à l'orangé
+  // sous le faisceau ; teinte poussée vers le rose framboise du mur de
+  // Charles (`image (2).png` : 189, 60, 77 éclairé), le rebond suit
+  texmex: 0x7a0329, // éclairé : 223, 80, 98 (vérifié, Playwright)
   vanille: 0x3a2c52, // prune
 };
 // Teintes dérivées du mur, réglées sur le Tex-Mex (sol 0x8c0a13, rebond

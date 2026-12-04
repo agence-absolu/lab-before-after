@@ -253,7 +253,9 @@ passe par Open-Meteo au lieu de `/ajax/html/guerandais_temperature`.
   d'abord sur Tex-Mex (qui n'a ni ingrédients ni ouverture), d'après
   le slide « Tous les sels de mer sont iodés » (Figma, Slides LE GUERANDAIS
   2027, nœud 623:927). Une couleur de mur par produit (`WALLS`, teinte de
-  l'étiquette, sombre et saturée comme le rouge du slide) ; sol, rebond et
+  l'étiquette, sombre et saturée comme le rouge du slide ; Tex-Mex
+  poussé vers le rose framboise du mur de Charles depuis le 2026-12-04,
+  le rouge du slide virant à l'orangé sous le faisceau) ; sol, rebond et
   ambiance en découlent (`SHADES`), fondu de couleur au passage d'une fiche
   à sa voisine. Produit assombri sous le faisceau (`TONE.product`, couleur
   d'origine gardée sur le matériau), sauf la spirale des Créoles (`noTone`).
