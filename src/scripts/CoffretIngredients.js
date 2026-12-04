@@ -141,13 +141,10 @@ const SETTLE = 600;
 const SLEEP = { speed: 0.2, time: 0.3 };
 // groupes de collision : ingrédients, décor (sol, murs, plans, produit)
 const GROUP = { item: 1, set: 2 };
-// Apparition : durée du pop (s), tous d'un coup (une cascade du produit
-// vers l'extérieur n'apportait pas grand-chose). Disparition : durée de
-// chacun, décalage entre deux, plafonné par une durée totale (s), quel que
-// soit le nombre d'ingrédients.
+// Durées (s) de l'apparition (pop) et de la disparition, tous d'un coup :
+// une cascade n'apportait pas grand-chose.
 const APPEAR = { duration: 0.4 };
-const VANISH = { duration: 0.25, step: 0.02, total: 0.3 };
-const stagger = ({ step, total }, n) => Math.min(step, total / Math.max(1, n));
+const VANISH = { duration: 0.25 };
 // Gestes, vitesses en hauteurs de produit par seconde. Passage du curseur :
 // part de la vitesse du geste transmise, saut, plafond ; tap : saut (min,
 // max) et écart latéral.
@@ -332,7 +329,6 @@ export default class CoffretIngredients {
       duration: this.reduce ? 0 : VANISH.duration,
       ease: 'power2.in',
       onComplete: () => this.items === items && this.clear(),
-      stagger: this.reduce ? 0 : stagger(VANISH, items.length),
     });
   }
 
