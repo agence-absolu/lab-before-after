@@ -113,7 +113,7 @@ passe par Open-Meteo au lieu de `/ajax/html/guerandais_temperature`.
   calage du défilé non repris (pas de défilé ici) ;
 - `src/scripts/CoffretIngredients.js` : ingrédients de la **fiche**, à la
   manière des piments de landing-texmex (`src/js/chilis.js`). Au pied du
-  produit en grand, ils apparaissent en cascade (`INGREDIENTS_AT` dans
+  produit en grand, ils apparaissent d'un coup (`INGREDIENTS_AT` dans
   `CoffretReveal.js`), devant et derrière lui, posés sur le sol du décor ;
   le passage du curseur les décroche (un tap sur mobile) : ils roulent et
   sautent, et décrochent ceux qu'ils heurtent ; ombres portées sur le sol

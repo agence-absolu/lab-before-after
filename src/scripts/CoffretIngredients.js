@@ -18,7 +18,7 @@ import { LAYOUT } from './CoffretSet.js';
 
 /**
  * Ingrédients de la fiche produit, comme les piments de landing-texmex : ils
- * apparaissent en cascade au pied du produit affiché en grand, devant et
+ * apparaissent d'un coup au pied du produit affiché en grand, devant et
  * derrière lui, posés sur le sol du décor (CoffretSet). Le curseur qui en
  * touche un le décroche, il roule et saute, et décroche ceux qu'il heurte.
  * On passe au voisin ou on ferme la fiche : ils s'effacent.
@@ -141,10 +141,11 @@ const SETTLE = 600;
 const SLEEP = { speed: 0.2, time: 0.3 };
 // groupes de collision : ingrédients, décor (sol, murs, plans, produit)
 const GROUP = { item: 1, set: 2 };
-// Apparition : durée de chaque pop (s), décalage entre deux ; disparition.
-// Les décalages sont plafonnés par une durée totale (s), quel que soit le
-// nombre d'ingrédients.
-const APPEAR = { duration: 0.4, step: 0.05, total: 0.8 };
+// Apparition : durée du pop (s), tous d'un coup (une cascade du produit
+// vers l'extérieur n'apportait pas grand-chose). Disparition : durée de
+// chacun, décalage entre deux, plafonné par une durée totale (s), quel que
+// soit le nombre d'ingrédients.
+const APPEAR = { duration: 0.4 };
 const VANISH = { duration: 0.25, step: 0.02, total: 0.3 };
 const stagger = ({ step, total }, n) => Math.min(step, total / Math.max(1, n));
 // Gestes, vitesses en hauteurs de produit par seconde. Passage du curseur :
@@ -268,7 +269,7 @@ export default class CoffretIngredients {
     if (this.last) this.show(this.last);
   }
 
-  /* Ingrédients du produit, en cascade. Ils sont posés et mis au repos à
+  /* Ingrédients du produit. Ils sont posés et mis au repos à
      la première image (build), une fois le cadrage connu. */
   async show(prod) {
     this.clear();
@@ -314,11 +315,10 @@ export default class CoffretIngredients {
     if (this.reduce) this.items.forEach((item) => (item.a = 1));
   }
 
-  /* Pop, en partant du produit vers l'extérieur (une fois posés). */
+  /* Pop de tous à la fois (une fois posés). */
   appear() {
     if (this.reduce) return;
-    const order = [...this.items].sort((a, b) => Math.hypot(a.at.x, a.at.z) - Math.hypot(b.at.x, b.at.z));
-    gsap.to(order, { a: 1, duration: APPEAR.duration, ease: 'back.out(2)', stagger: stagger(APPEAR, order.length) });
+    gsap.to(this.items, { a: 1, duration: APPEAR.duration, ease: 'back.out(2)' });
   }
 
   /* Effacement rapide (fiche fermée, ou voisin affiché). */
