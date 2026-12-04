@@ -270,7 +270,9 @@ passe par Open-Meteo au lieu de `/ajax/html/guerandais_temperature`.
   sol ; textures créées avant chargement pour le préchauffage des
   shaders), sinon crépi (bump, `CLOTH.on`), faisceau = spot projeté à travers une bande diagonale (`map`,
   ombre portée du tube), rebond rouge ; soleil et environnement de la scène
-  atténués pendant qu'il est visible (`DIM`), sinon ils noient le faisceau.
+  atténués pendant qu'il est visible (`DIM`), sinon ils noient le faisceau ;
+  presque éteints, rebond et ambiance faibles (`AMBIENT`) depuis le
+  2026-12-04 : ombre du mur presque noire, comme chez Charles.
   Fondu avec l'avancement de la fiche du produit. Tube basculé à la main :
   soulevé pour garder son point bas au sol. Un fond photo reconstruit à
   partir du slide (texte, piment, tube, plateau effacés) a été essayé et

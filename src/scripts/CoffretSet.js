@@ -51,14 +51,17 @@ export const CLOTH = { normal: 1, on: true, roughness: 0.67, tile: 2.5, tint: tr
 // Faisceau : spot projeté à travers une bande diagonale (« cookie ») ; place
 // de la source et de sa cible, ouverture, intensités.
 export const BEAM = { angle: 0.95, intensity: 14, penumbra: 0.15, source: [-2.4, 5.5, 2.5], target: [0.6, 0.6, -2.6] };
-export const AMBIENT = { bounce: 0.7, fill: 0.25 };
+// Rebond et ambiance faibles, comme la scène de Charles (ombre du mur
+// presque noire) : d'abord 0,7 et 0,25, ombre bien plus claire que la sienne.
+export const AMBIENT = { bounce: 0.2, fill: 0.05 };
 // Le produit sous le faisceau : couleur ramenée à cette part (sinon
 // l'étiquette, claire, sature et rosit sous la lumière chaude).
 export const TONE = { product: 0.72 };
 // Lumière générale de la scène (soleil, environnement) atténuée d'autant
 // quand le décor est là : sinon elle éclaire le mur uniformément et noie
 // le faisceau.
-export const DIM = { environment: 0.75, sun: 0.85 };
+// D'abord 0,75 et 0,85 : leurs restes éclairaient encore l'ombre du mur.
+export const DIM = { environment: 0.97, sun: 1 };
 
 export default class CoffretSet {
   constructor({ THREE, scene, sun }) {
